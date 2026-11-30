@@ -13,7 +13,7 @@ const help = {
   topics: {
     tracking: 'Tracking time',
     token: 'Token & data repository',
-    workspaces: 'Workspaces & passphrase',
+    workspaces: 'Workspaces & password',
     roles: 'Roles',
     'work-groups': 'Projects & tags',
     'team-now': 'Team now',
@@ -30,7 +30,7 @@ const help = {
     intro: 'Short explanations of how Workaddict works. Pick a topic or search.',
     notFound: 'Topic not found. Here are all help topics.',
     search: 'Search help',
-    searchPlaceholder: 'e.g. passphrase, export, roles',
+    searchPlaceholder: 'e.g. password, export, roles',
     noResults: 'Nothing found. Try another word or browse the topics.',
   },
   page: {
@@ -63,10 +63,10 @@ const help = {
         short:
           'A data repository saved on this device together with its token, so you can switch with one click.',
       },
-      passphrase: {
-        term: 'Passphrase',
+      password: {
+        term: 'Password',
         short:
-          'The password that encrypts your saved tokens on this device; it cannot be recovered.',
+          'Optional. Makes the app ask for it before it opens your saved workspaces; it cannot be recovered.',
       },
       demo: {
         term: 'Demo',

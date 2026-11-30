@@ -245,6 +245,56 @@ textarea {
   height: 17px;
   accent-color: var(--accent);
 }
+/* A read-only field (a repository from an invite link) looks like any other field. */
+.input[readonly] {
+  background: var(--surface);
+  color: var(--text);
+}
+/* Radio or checkbox options as one group: no browser fieldset frame, the legend reads as a field
+   label, and each option is a padded row with hover and checked states. */
+.choice-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.choice-group > legend {
+  padding: 0;
+  margin-bottom: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.choice:hover {
+  border-color: var(--accent);
+}
+.choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.choice:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.choice input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
 .form-error {
   color: var(--danger);
   font-size: 0.875rem;
@@ -2479,6 +2529,27 @@ a.btn {
 /* Start page for signed-in users: the hero without the sign-in card. */
 .landing-main-single {
   grid-template-columns: minmax(0, 1fr);
+}
+.landing-signin {
+  margin: 0;
+}
+/* The sign-in page (#/login): one card, centered, vertically too on tall screens. */
+.signin-main {
+  width: 100%;
+  max-width: 420px;
+  min-height: min(640px, calc(100dvh - 160px));
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.signin-main .login-card {
+  max-width: none;
+}
+.signin-title {
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
 }
 .landing-main-single .landing-hero {
   position: static;

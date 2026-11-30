@@ -4,7 +4,7 @@ import { CopyText } from '../../components/CopyText'
 import { SiteFooter } from '../../components/SiteFooter'
 import { useI18n } from '../../i18n'
 import { useAuth } from '../auth/AuthContext'
-import { LoginPage } from '../auth/LoginPage'
+import { SignInPage } from '../auth/SignInPage'
 import { PublicHeader } from '../auth/PublicHeader'
 import { signInAttempt } from '../auth/signInAttempt'
 import { SignInForm } from '../auth/SignInForm'
@@ -28,7 +28,7 @@ export function JoinPage() {
     return signedIn ? (
       <AddProjectPage notice="invalidInvite" />
     ) : (
-      <LoginPage notice="invalidInvite" />
+      <SignInPage notice="invalidInvite" />
     )
   return (
     <JoinFlow owner={target.owner} repo={target.repo} personal={params.get('kind') === 'user'} />

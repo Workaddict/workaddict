@@ -5,20 +5,78 @@ import { useToast } from '../../components/Toasts'
 import { useI18n } from '../../i18n'
 import { useAuth, useSessionData } from '../auth/AuthContext'
 import { ExportDialog, ImportDialog } from './ImportExport'
-import { ProtectDialog } from './MigrationNotice'
 import { ProfileName } from './StartScreens'
 import { setLabel, tokenOf, type VaultProfile } from './vault'
-import { emptyNewPassphrase, newPassphraseError } from './passphrase'
-import { NewPassphraseFields, UnlockForm, UnlockModeField } from './VaultForms'
+import { emptyNewPassword, newPasswordError } from './password'
+import { NewPasswordFields, NewPasswordForm, UnlockForm } from './VaultForms'
 import { useVault } from './vaultStore'
 import { HelpButton } from '../help/Term'
 
-function ChangePassphraseDialog({ onClose }: { onClose: () => void }) {
+/** "Lock with a password": the vault moves from the device key to a password. */
+function SetPasswordDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
+  const { vault } = useVault()
+  const toast = useToast()
+  return (
+    <Modal title={t('profiles.setPassword')} onClose={onClose}>
+      <NewPasswordForm
+        intro={<p className="muted small">{t('profiles.setPasswordIntro')}</p>}
+        note={
+          <p className="banner banner-info small" role="note">
+            {t('profiles.noRecovery')}
+          </p>
+        }
+        submitLabel={t('profiles.setPassword')}
+        onCancel={onClose}
+        onSubmit={async (password) => {
+          await vault.setPassword(password)
+          toast.info(t('profiles.passwordSet'))
+          onClose()
+        }}
+      />
+    </Modal>
+  )
+}
+
+/** The current password field with its "Wrong password" message. */
+function CurrentPasswordField({
+  value,
+  onChange,
+  wrong,
+}: {
+  value: string
+  onChange: (v: string) => void
+  wrong: boolean
+}) {
+  const { t } = useI18n()
+  return (
+    <>
+      <label className="field">
+        <span>{t('profiles.currentPassword')}</span>
+        <input
+          className="input"
+          type="password"
+          required
+          autoComplete="current-password"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+      {wrong && (
+        <div className="banner banner-warning" role="alert">
+          {t('profiles.wrongPassword')}
+        </div>
+      )}
+    </>
+  )
+}
+
+function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n()
   const { vault } = useVault()
   const toast = useToast()
   const [current, setCurrent] = useState('')
-  const [next, setNext] = useState(emptyNewPassphrase)
+  const [next, setNext] = useState(emptyNewPassword)
   const [tried, setTried] = useState(false)
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -27,11 +85,11 @@ function ChangePassphraseDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault()
     setTried(true)
     setWrong(false)
-    if (newPassphraseError(next)) return
+    if (newPasswordError(next)) return
     setBusy(true)
     try {
-      if (!(await vault.changePassphrase(current, next.passphrase))) return setWrong(true)
-      toast.info(t('profiles.passphraseChanged'))
+      if (!(await vault.changePassword(current, next.password))) return setWrong(true)
+      toast.info(t('profiles.passwordChanged'))
       onClose()
     } finally {
       setBusy(false)
@@ -39,32 +97,16 @@ function ChangePassphraseDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Modal title={t('profiles.changePassphrase')} onClose={onClose} dismissible={!busy}>
+    <Modal title={t('profiles.changePassword')} onClose={onClose} dismissible={!busy}>
       <form className="stack" onSubmit={(e) => void submit(e)}>
-        <label className="field">
-          <span>{t('profiles.currentPassphrase')}</span>
-          <input
-            className="input"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </label>
-        {wrong && (
-          <div className="banner banner-warning" role="alert">
-            {t('profiles.wrongPassphrase')}
-          </div>
-        )}
-        <NewPassphraseFields value={next} onChange={setNext} showErrors={tried} withMode={false} />
-        <p className="muted small">{t('profiles.changePassphraseExports')}</p>
+        <CurrentPasswordField value={current} onChange={setCurrent} wrong={wrong} />
+        <NewPasswordFields value={next} onChange={setNext} showErrors={tried} />
         <div className="modal-actions">
           <button type="button" className="btn" onClick={onClose}>
             {t('common.cancel')}
           </button>
           <button className="btn btn-primary" disabled={busy}>
-            {busy ? t('profiles.working') : t('profiles.changePassphrase')}
+            {busy ? t('profiles.working') : t('profiles.changePassword')}
           </button>
         </div>
       </form>
@@ -72,19 +114,60 @@ function ChangePassphraseDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** Unlock first, then save the tab-only session as a profile. */
+/** "Remove password": back to the device key, so the app opens without a prompt. */
+function RemovePasswordDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n()
+  const { vault } = useVault()
+  const toast = useToast()
+  const [current, setCurrent] = useState('')
+  const [wrong, setWrong] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setWrong(false)
+    setBusy(true)
+    try {
+      if (!(await vault.removePassword(current))) return setWrong(true)
+      toast.info(t('profiles.passwordRemoved'))
+      onClose()
+    } catch {
+      toast.error(t('profiles.notSaved'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={t('profiles.removePassword')} onClose={onClose} dismissible={!busy}>
+      <form className="stack" onSubmit={(e) => void submit(e)}>
+        <p className="muted small">{t('profiles.removePasswordIntro')}</p>
+        <CurrentPasswordField value={current} onChange={setCurrent} wrong={wrong} />
+        <div className="modal-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button className="btn btn-primary" disabled={busy}>
+            {busy ? t('profiles.working') : t('profiles.removePassword')}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Unlock first, then save the tab-only session as a workspace. */
 function UnlockAndSaveDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n()
-  const { mode, vault } = useVault()
+  const { vault } = useVault()
   const { saveCurrentAsProfile } = useAuth()
   return (
     <Modal title={t('profiles.saveCurrent')} onClose={onClose}>
       <p>{t('profiles.unlockToSave')}</p>
       <UnlockForm
-        initialMode={mode}
         submitLabel={t('profiles.saveCurrent')}
-        onUnlock={async (p, m) => {
-          if (!(await vault.unlock(p, m))) return false
+        onUnlock={async (p) => {
+          if (!(await vault.unlock(p))) return false
           await saveCurrentAsProfile()
           onClose()
           return true
@@ -141,19 +224,20 @@ function RenameRow({ profile, onDone }: { profile: VaultProfile; onDone: () => v
   )
 }
 
-type Dialog = 'export' | 'import' | 'passphrase' | 'protect' | 'unlockSave' | null
+type Dialog =
+  'export' | 'import' | 'setPassword' | 'changePassword' | 'removePassword' | 'unlockSave' | null
 
 /**
- * Settings → Profiles: saved profiles, unlock mode, passphrase, export, import and "Forget all";
- * for tab-only sessions "Sign out" and saving as a profile; for a plaintext session from an
- * earlier version the offer to protect it.
+ * Settings → Workspaces: saved workspaces, the optional password, export, import and "Forget all";
+ * for tab-only sessions "Sign out" and saving as a workspace.
  */
 export function ProfilesSection() {
   const { t } = useI18n()
   const { logout, removeProfile, forgetAll, saveCurrentAsProfile } = useAuth()
-  const { session, profileId, legacy } = useSessionData()
-  const { status, data, mode, vault } = useVault()
+  const { session, profileId } = useSessionData()
+  const { status, data, protection } = useVault()
   const confirm = useConfirm()
+  const toast = useToast()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const close = () => setDialog(null)
@@ -174,10 +258,13 @@ export function ProfilesSection() {
     if (ok) await forgetAll()
   }
 
-  const saveCurrent = () => {
-    if (status === 'none') setDialog('protect')
-    else if (status === 'locked') setDialog('unlockSave')
-    else void saveCurrentAsProfile()
+  const saveCurrent = async () => {
+    if (status === 'locked') return setDialog('unlockSave')
+    try {
+      await saveCurrentAsProfile()
+    } catch {
+      toast.error(t('profiles.notSaved'))
+    }
   }
 
   const profiles = status === 'unlocked' && data ? data.profiles : []
@@ -190,18 +277,6 @@ export function ProfilesSection() {
         <HelpButton topic="workspaces" />
       </div>
       <div className="card settings-list">
-        {legacy && (
-          <div className="settings-row">
-            <span className="small" style={{ flex: '1 1 260px' }}>
-              {t('profiles.migrationNotice')}
-            </span>
-            <button className="btn btn-primary" onClick={() => setDialog('protect')}>
-              <Icon name="lock" size={16} />
-              {t('profiles.protect')}
-            </button>
-          </div>
-        )}
-
         {profiles.map((p) =>
           renaming === p.id ? (
             <RenameRow key={p.id} profile={p} onDone={() => setRenaming(null)} />
@@ -230,13 +305,30 @@ export function ProfilesSection() {
 
         {status === 'unlocked' && (
           <>
-            <div className="settings-row">
-              <UnlockModeField mode={mode} onChange={(m) => void vault.setMode(m)} />
-            </div>
+            {protection === 'device' ? (
+              <div className="settings-row">
+                <span className="muted small" style={{ flex: '1 1 260px' }}>
+                  {t('profiles.setPasswordHint')}
+                </span>
+                <button className="btn" onClick={() => setDialog('setPassword')}>
+                  <Icon name="lock" size={16} />
+                  {t('profiles.setPassword')}
+                </button>
+              </div>
+            ) : (
+              <div className="settings-row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <span className="muted small" style={{ flex: '1 1 260px' }}>
+                  {t('profiles.passwordHint')}
+                </span>
+                <button className="btn" onClick={() => setDialog('changePassword')}>
+                  {t('profiles.changePassword')}
+                </button>
+                <button className="btn" onClick={() => setDialog('removePassword')}>
+                  {t('profiles.removePassword')}
+                </button>
+              </div>
+            )}
             <div className="settings-row" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <button className="btn" onClick={() => setDialog('passphrase')}>
-                {t('profiles.changePassphrase')}
-              </button>
               <button className="btn" onClick={() => setDialog('export')}>
                 <Icon name="download" size={16} />
                 {t('profiles.export')}
@@ -249,12 +341,12 @@ export function ProfilesSection() {
           </>
         )}
 
-        {tabOnly && !legacy && (
+        {tabOnly && (
           <div className="settings-row">
             <span className="muted small" style={{ flex: '1 1 260px' }}>
               {t('profiles.tabOnlyHint')}
             </span>
-            <button className="btn" onClick={saveCurrent}>
+            <button className="btn" onClick={() => void saveCurrent()}>
               {t('profiles.saveCurrent')}
             </button>
           </div>
@@ -284,8 +376,9 @@ export function ProfilesSection() {
 
       {dialog === 'export' && <ExportDialog onClose={close} />}
       {dialog === 'import' && <ImportDialog onClose={close} />}
-      {dialog === 'passphrase' && <ChangePassphraseDialog onClose={close} />}
-      {dialog === 'protect' && <ProtectDialog onClose={close} />}
+      {dialog === 'setPassword' && <SetPasswordDialog onClose={close} />}
+      {dialog === 'changePassword' && <ChangePasswordDialog onClose={close} />}
+      {dialog === 'removePassword' && <RemovePasswordDialog onClose={close} />}
       {dialog === 'unlockSave' && <UnlockAndSaveDialog onClose={close} />}
     </section>
   )

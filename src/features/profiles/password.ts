@@ -1,11 +1,9 @@
-import type { UnlockMode } from './vaultStore'
-
-export const MIN_PASSPHRASE = 10
+export const MIN_PASSWORD = 10
 
 export type Strength = 'weak' | 'fair' | 'strong'
 
-/** A rough hint only; it never blocks a passphrase of the minimum length. */
-export function passphraseStrength(p: string): Strength {
+/** A rough hint only; it never blocks a password of the minimum length. */
+export function passwordStrength(p: string): Strength {
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length
   const words = p.trim().split(/\s+/).length
   if (p.length >= 20 || (p.length >= 14 && (classes >= 3 || words >= 3))) return 'strong'
@@ -13,20 +11,15 @@ export function passphraseStrength(p: string): Strength {
   return 'weak'
 }
 
-export interface NewPassphrase {
-  passphrase: string
+export interface NewPassword {
+  password: string
   confirm: string
-  mode: UnlockMode
 }
 
-export const emptyNewPassphrase = (): NewPassphrase => ({
-  passphrase: '',
-  confirm: '',
-  mode: 'ask',
-})
+export const emptyNewPassword = (): NewPassword => ({ password: '', confirm: '' })
 
-export function newPassphraseError(v: Pick<NewPassphrase, 'passphrase' | 'confirm'>) {
-  if (v.passphrase.length < MIN_PASSPHRASE) return 'tooShort' as const
-  if (v.passphrase !== v.confirm) return 'mismatch' as const
+export function newPasswordError(v: NewPassword) {
+  if (v.password.length < MIN_PASSWORD) return 'tooShort' as const
+  if (v.password !== v.confirm) return 'mismatch' as const
   return null
 }

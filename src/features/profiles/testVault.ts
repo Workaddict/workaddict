@@ -8,7 +8,7 @@ export const TEST_ITERATIONS = 1000
  * One simulated device: shared localStorage, IndexedDB key, channel and write lock. Each `tab()` is
  * a vault store as one browser tab would have it.
  */
-export function fakeDevice(opts: { channel?: boolean; locks?: boolean } = {}) {
+export function fakeDevice(opts: { channel?: boolean; locks?: boolean; keysFail?: boolean } = {}) {
   const storage = new Map<string, string>()
   let storedKey: CryptoKey | undefined
   const tabs: { deliver: (msg: VaultMessage) => void; storage: () => void }[] = []
@@ -36,6 +36,7 @@ export function fakeDevice(opts: { channel?: boolean; locks?: boolean } = {}) {
       keys: {
         get: async () => storedKey,
         set: async (k) => {
+          if (device.keysFail) throw new Error('IndexedDB unavailable')
           storedKey = k
         },
         remove: async () => {
@@ -67,7 +68,16 @@ export function fakeDevice(opts: { channel?: boolean; locks?: boolean } = {}) {
     return createVaultStore(env, { iterations: TEST_ITERATIONS })
   }
 
-  return { tab, storage, storedKey: () => storedKey }
+  const device = {
+    tab,
+    storage,
+    storedKey: () => storedKey,
+    /** Puts a key in IndexedDB directly (seeding vaults of earlier versions). */
+    setStoredKey: (k: CryptoKey | undefined) => (storedKey = k),
+    /** Makes `env.keys.set` reject, like a browser without IndexedDB. */
+    keysFail: opts.keysFail ?? false,
+  }
+  return device
 }
 
 /** Resolves after pending channel messages and the decryptions they start. */

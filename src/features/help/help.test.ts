@@ -116,14 +116,14 @@ describe('help search', () => {
   const t = i18n.getFixedT('de')
   it('finds topics and terms ignoring case and accents', () => {
     const results = searchHelp('passwort', 'de', t)
-    expect(results.map((r) => r.title)).toContain('Arbeitsbereiche & Passphrase')
+    expect(results.map((r) => r.title)).toContain('Arbeitsbereiche & Passwort')
     expect(searchHelp('zeitzone', 'de', t).some((r) => r.kind === 'term')).toBe(true)
     expect(searchHelp('ÜBER NACHT', 'de', i18n.getFixedT('de'))[0]?.id).toBe('tracking')
   })
 
-  it('finds the glossary term "Passphrase"', () => {
-    expect(searchHelp('passphrase', 'de', t)).toContainEqual(
-      expect.objectContaining({ kind: 'term', id: 'passphrase', title: 'Passphrase' }),
+  it('finds the glossary term "Passwort"', () => {
+    expect(searchHelp('passwort', 'de', t)).toContainEqual(
+      expect.objectContaining({ kind: 'term', id: 'password', title: 'Passwort' }),
     )
   })
 

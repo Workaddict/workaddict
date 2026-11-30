@@ -1,77 +1,47 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useI18n } from '../../i18n'
 import {
-  emptyNewPassphrase,
-  MIN_PASSPHRASE,
-  newPassphraseError,
-  passphraseStrength,
-  type NewPassphrase,
-} from './passphrase'
-import type { UnlockMode } from './vaultStore'
+  emptyNewPassword,
+  MIN_PASSWORD,
+  newPasswordError,
+  passwordStrength,
+  type NewPassword,
+} from './password'
 
-export function UnlockModeField({
-  mode,
-  onChange,
-}: {
-  mode: UnlockMode
-  onChange: (mode: UnlockMode) => void
-}) {
-  const { t } = useI18n()
-  return (
-    <fieldset className="stack" style={{ gap: 6 }}>
-      <legend className="small">{t('profiles.unlockMode')}</legend>
-      {(['ask', 'stay'] as const).map((m) => (
-        <label key={m} className="checkbox">
-          <input
-            type="radio"
-            name="unlock-mode"
-            checked={mode === m}
-            onChange={() => onChange(m)}
-          />
-          <span>
-            {t(`profiles.mode.${m}`)}
-            <br />
-            <span className="muted small">{t(`profiles.mode.${m}Hint`)}</span>
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
-/** Passphrase twice, strength hint, unlock mode and the no-recovery notice. */
-export function NewPassphraseFields({
+/** A new password twice, with the minimum length and a strength hint. */
+export function NewPasswordFields({
   value,
   onChange,
   showErrors,
-  withMode = true,
+  label,
 }: {
-  value: NewPassphrase
-  onChange: (v: NewPassphrase) => void
+  value: NewPassword
+  onChange: (v: NewPassword) => void
   showErrors: boolean
-  withMode?: boolean
+  /** The first field's label; "New password" by default. */
+  label?: string
 }) {
   const { t } = useI18n()
-  const error = newPassphraseError(value)
-  const strength = value.passphrase ? passphraseStrength(value.passphrase) : null
+  const error = newPasswordError(value)
+  const strength = value.password ? passwordStrength(value.password) : null
   return (
     <div className="stack">
       <label className="field">
-        <span>{t('profiles.newPassphrase')}</span>
+        <span>{label ?? t('profiles.newPassword')}</span>
         <input
           className="input"
           type="password"
           autoComplete="new-password"
-          value={value.passphrase}
-          onChange={(e) => onChange({ ...value, passphrase: e.target.value })}
+          value={value.password}
+          onChange={(e) => onChange({ ...value, password: e.target.value })}
         />
       </label>
       <span className="muted small" aria-live="polite" style={{ marginTop: -6 }}>
-        {t('profiles.minLength', { count: MIN_PASSPHRASE })}
+        {t('profiles.minLength', { count: MIN_PASSWORD })}
         {strength && ` · ${t(`profiles.strength.${strength}`)}`}
       </span>
       <label className="field">
-        <span>{t('profiles.confirmPassphrase')}</span>
+        <span>{t('profiles.confirmPassword')}</span>
         <input
           className="input"
           type="password"
@@ -82,42 +52,41 @@ export function NewPassphraseFields({
       </label>
       {showErrors && error && (
         <div className="banner banner-warning" role="alert">
-          {t(`profiles.errors.${error}`, { count: MIN_PASSPHRASE })}
+          {t(`profiles.errors.${error}`, { count: MIN_PASSWORD })}
         </div>
       )}
-      {withMode && (
-        <UnlockModeField mode={value.mode} onChange={(mode) => onChange({ ...value, mode })} />
-      )}
-      <p className="banner banner-info small" role="note">
-        {t('profiles.noRecovery')}
-      </p>
     </div>
   )
 }
 
-/** A complete "set a passphrase" form, e.g. for migrating a plaintext session. */
-export function CreateVaultForm({
+/** A complete "new password" form: the vault password or an export file's password. */
+export function NewPasswordForm({
   onSubmit,
   onCancel,
   submitLabel,
   intro,
+  note,
+  label,
 }: {
-  onSubmit: (passphrase: string, mode: UnlockMode) => Promise<void>
+  onSubmit: (password: string) => Promise<void>
   onCancel?: () => void
   submitLabel: string
   intro?: ReactNode
+  /** Shown below the fields, e.g. that the password cannot be recovered. */
+  note?: ReactNode
+  label?: string
 }) {
   const { t } = useI18n()
-  const [value, setValue] = useState(emptyNewPassphrase)
+  const [value, setValue] = useState(emptyNewPassword)
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setTried(true)
-    if (newPassphraseError(value)) return
+    if (newPasswordError(value)) return
     setBusy(true)
     try {
-      await onSubmit(value.passphrase, value.mode)
+      await onSubmit(value.password)
     } finally {
       setBusy(false)
     }
@@ -125,7 +94,8 @@ export function CreateVaultForm({
   return (
     <form className="stack" onSubmit={(e) => void submit(e)}>
       {intro}
-      <NewPassphraseFields value={value} onChange={setValue} showErrors={tried} />
+      <NewPasswordFields value={value} onChange={setValue} showErrors={tried} label={label} />
+      {note}
       <div className="modal-actions">
         {onCancel && (
           <button type="button" className="btn" onClick={onCancel}>
@@ -140,22 +110,19 @@ export function CreateVaultForm({
   )
 }
 
-/** Passphrase and "Stay unlocked" for an existing vault. */
+/** One password field for a vault with a password. */
 export function UnlockForm({
-  initialMode,
   onUnlock,
   submitLabel,
   children,
 }: {
-  initialMode: UnlockMode
-  /** Resolves false for a wrong passphrase. */
-  onUnlock: (passphrase: string, mode: UnlockMode) => Promise<boolean>
+  /** Resolves false for a wrong password. */
+  onUnlock: (password: string) => Promise<boolean>
   submitLabel?: string
   children?: ReactNode
 }) {
   const { t } = useI18n()
-  const [passphrase, setPassphrase] = useState('')
-  const [stay, setStay] = useState(initialMode === 'stay')
+  const [password, setPassword] = useState('')
   const [wrong, setWrong] = useState(false)
   const [busy, setBusy] = useState(false)
   const submit = async (e: FormEvent) => {
@@ -163,7 +130,7 @@ export function UnlockForm({
     setBusy(true)
     setWrong(false)
     try {
-      const ok = await onUnlock(passphrase, stay ? 'stay' : 'ask')
+      const ok = await onUnlock(password)
       if (!ok) setWrong(true)
     } finally {
       setBusy(false)
@@ -172,29 +139,21 @@ export function UnlockForm({
   return (
     <form className="stack" onSubmit={(e) => void submit(e)}>
       <label className="field">
-        <span>{t('profiles.passphrase')}</span>
+        <span>{t('profiles.password')}</span>
         <input
           className="input"
           type="password"
           required
           autoComplete="current-password"
-          value={passphrase}
-          onChange={(e) => setPassphrase(e.target.value)}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
       </label>
       {wrong && (
         <div className="banner banner-warning" role="alert">
-          {t('profiles.wrongPassphrase')}
+          {t('profiles.wrongPassword')}
         </div>
       )}
-      <label className="checkbox">
-        <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} />
-        <span>
-          {t('profiles.mode.stay')}
-          <br />
-          <span className="muted small">{t('profiles.mode.stayHint')}</span>
-        </span>
-      </label>
       <button className="btn btn-primary btn-lg" disabled={busy}>
         {busy ? t('profiles.working') : (submitLabel ?? t('profiles.unlock'))}
       </button>

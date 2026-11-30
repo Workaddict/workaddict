@@ -160,7 +160,7 @@ function InviteForm() {
 export function ReplaceTokenPage() {
   const { t } = useI18n()
   const [params] = useSearchParams()
-  const { status, data, mode, vault } = useVault()
+  const { status, data, vault } = useVault()
   const repo = (params.get('repo') ?? '').trim()
   const profile = data ? profileForRepo(data, repo) : undefined
 
@@ -169,7 +169,7 @@ export function ReplaceTokenPage() {
       {status === 'locked' ? (
         <div className="card task-card">
           <p>{t('profiles.unlockToSave')}</p>
-          <UnlockForm initialMode={mode} onUnlock={(p, m) => vault.unlock(p, m)} />
+          <UnlockForm onUnlock={(p) => vault.unlock(p)} />
         </div>
       ) : profile ? (
         <SignInForm

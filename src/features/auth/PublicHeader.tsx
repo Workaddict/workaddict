@@ -6,8 +6,11 @@ import { ThemeToggle } from '../../components/ThemeToggle'
 import { useI18n } from '../../i18n'
 import { useOpenHelp } from '../help/HelpOverlayProvider'
 
-/** Header of the logged-out pages: start page, setup wizard and join flow. */
-export function PublicHeader() {
+/**
+ * Header of the logged-out pages: start page, sign-in page, setup wizard and join flow. `signIn`
+ * adds the "Sign in" button (start page).
+ */
+export function PublicHeader({ signIn = false }: { signIn?: boolean }) {
   const { t } = useI18n()
   const openHelp = useOpenHelp()
   return (
@@ -22,6 +25,11 @@ export function PublicHeader() {
         <Icon name="help" size={18} />
       </TipButton>
       <ThemeToggle />
+      {signIn && (
+        <Link to="/login" className="btn btn-primary">
+          {t('landing.signIn')}
+        </Link>
+      )}
     </header>
   )
 }

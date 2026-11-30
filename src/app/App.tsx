@@ -4,6 +4,7 @@ import { Spinner } from '../components/bits'
 import { useAuth } from '../features/auth/AuthContext'
 import { FixPage } from '../features/auth/FixPage'
 import { LoginPage } from '../features/auth/LoginPage'
+import { SignInPage } from '../features/auth/SignInPage'
 import { ApprovePage } from '../features/onboarding/ApprovePage'
 import { JoinPage } from '../features/onboarding/JoinPage'
 import { SetupPage } from '../features/onboarding/SetupPage'
@@ -52,6 +53,7 @@ export function App() {
             <Route path="approve" element={<ApprovePage />} />
             <Route path="add-project" element={<AddProjectPage />} />
             <Route path="replace-token" element={<ReplaceTokenPage />} />
+            <Route path="login" element={<SignInPage />} />
             <Route path="*" element={<LoginPage />} />
           </Routes>
         ) : (

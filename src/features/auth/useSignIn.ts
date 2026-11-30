@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { checkLogin } from '../../storage'
-import { useAuth, type NewVault } from './AuthContext'
+import { useAuth } from './AuthContext'
 import { signInAttempt, type LoginFailure, type SignInFrom } from './signInAttempt'
 
 export interface SignInInput {
@@ -11,7 +11,6 @@ export interface SignInInput {
   from: SignInFrom
   profileId?: string
   reused?: boolean
-  newVault?: NewVault
 }
 
 /**
@@ -39,7 +38,8 @@ export function fixPath(input: Pick<SignInInput, 'repo' | 'from'>, failure: Logi
 }
 
 /**
- * Checks the token and repository and signs in (or adds the profile, or replaces its token). On
+ * Checks the token and repository first and only then saves anything: signs in (or adds the
+ * profile, or replaces its token), creating a device-key vault when there is none. On
  * failure the attempt is kept in memory and the app moves to the fix page for that error; a
  * signed-in profile stays signed in.
  */
@@ -69,7 +69,6 @@ export function useSignIn() {
               ? {
                   login: res.user.login,
                   replaceProfileId: input.from === 'profile' ? input.profileId : undefined,
-                  newVault: input.newVault,
                 }
               : false,
           )

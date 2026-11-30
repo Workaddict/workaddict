@@ -1,15 +1,15 @@
 import { base64ToBytes, bytesToBase64 } from '../../storage/github/base64'
 
 /**
- * Key derivation and encryption for the profile vault (design D1, D2). Everything runs in WebCrypto:
- * PBKDF2-SHA256 turns the passphrase into a non-extractable AES-GCM-256 key, and every encryption
- * uses a fresh random 12-byte IV.
+ * Key derivation and encryption for the profile vault. Everything runs in WebCrypto: the vault key
+ * is either a random device key or derived from a password with PBKDF2-SHA256, both
+ * non-extractable AES-GCM-256 keys, and every encryption uses a fresh random 12-byte IV.
  */
 
 export const KDF_ITERATIONS = 600_000
 const SALT_BYTES = 16
 const IV_BYTES = 12
-/** Encrypted under the key so a passphrase can be checked without decrypting the whole vault. */
+/** Encrypted under the key so a password can be checked without decrypting the whole vault. */
 const CHECK_TEXT = 'workaddict-vault-check'
 
 export interface KdfParams {
@@ -36,11 +36,16 @@ export function newKdf(iterations = KDF_ITERATIONS): KdfParams {
   return { name: 'PBKDF2', hash: 'SHA-256', iterations, salt: bytesToBase64(random(SALT_BYTES)) }
 }
 
-/** Derives the vault key from the passphrase with the parameters stored in the vault. */
-export async function deriveKey(passphrase: string, kdf: KdfParams): Promise<CryptoKey> {
+/** A random vault key the browser keeps in IndexedDB and never lets anyone read out. */
+export function newDeviceKey(): Promise<CryptoKey> {
+  return crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+}
+
+/** Derives the vault key from the password with the parameters stored in the vault. */
+export async function deriveKey(password: string, kdf: KdfParams): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(passphrase),
+    new TextEncoder().encode(password),
     'PBKDF2',
     false,
     ['deriveKey'],

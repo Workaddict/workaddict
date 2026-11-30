@@ -13,7 +13,7 @@ const help: Resources['help'] = {
   topics: {
     tracking: 'Zeit erfassen',
     token: 'Token & Daten-Repository',
-    workspaces: 'Arbeitsbereiche & Passphrase',
+    workspaces: 'Arbeitsbereiche & Passwort',
     roles: 'Rollen',
     'work-groups': 'Projekte & Labels',
     'team-now': 'Team jetzt',
@@ -30,7 +30,7 @@ const help: Resources['help'] = {
     intro: 'Kurze Erklärungen, wie Workaddict funktioniert. Wähle ein Thema oder suche.',
     notFound: 'Thema nicht gefunden. Hier sind alle Hilfethemen.',
     search: 'Hilfe durchsuchen',
-    searchPlaceholder: 'z. B. Passphrase, Export, Rollen',
+    searchPlaceholder: 'z. B. Passwort, Export, Rollen',
     noResults: 'Nichts gefunden. Versuche ein anderes Wort oder schau dir die Themen an.',
   },
   page: {
@@ -63,10 +63,10 @@ const help: Resources['help'] = {
         short:
           'Ein Daten-Repository, das mit seinem Token auf diesem Gerät gespeichert ist, damit du mit einem Klick wechseln kannst.',
       },
-      passphrase: {
-        term: 'Passphrase',
+      password: {
+        term: 'Passwort',
         short:
-          'Das Passwort, das deine gespeicherten Tokens auf diesem Gerät verschlüsselt; es lässt sich nicht wiederherstellen.',
+          'Optional. Die App fragt danach, bevor sie deine gespeicherten Arbeitsbereiche öffnet; es lässt sich nicht wiederherstellen.',
       },
       demo: {
         term: 'Demo',

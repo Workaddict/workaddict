@@ -16,7 +16,7 @@ export type VaultMessage =
   | { type: 'key'; key: CryptoKey }
   | { type: 'locked' }
   | { type: 'changed'; rev: number }
-  /** "Forget all profiles": every tab signs out, including tab-only sessions. */
+  /** "Forget all workspaces": every tab signs out, including tab-only sessions. */
   | { type: 'forget' }
 
 export interface VaultEnv {
@@ -25,9 +25,10 @@ export interface VaultEnv {
     set(key: string, value: string): void
     remove(key: string): void
   }
-  /** The "Stay unlocked" key in IndexedDB (`workaddict-keys`). */
+  /** The device key in IndexedDB (`workaddict-keys`). */
   keys: {
     get(): Promise<CryptoKey | undefined>
+    /** Rejects when the browser cannot store the key (IndexedDB unavailable). */
     set(key: CryptoKey): Promise<void>
     remove(): Promise<void>
   }
@@ -96,13 +97,7 @@ export function browserEnv(): VaultEnv {
           return undefined
         }
       },
-      set: async (key) => {
-        try {
-          await set(KEY_ID, key, keys())
-        } catch {
-          // IndexedDB unavailable: the vault stays unlocked for open tabs only
-        }
-      },
+      set: (key) => set(KEY_ID, key, keys()),
       remove: async () => {
         try {
           await del(KEY_ID, keys())

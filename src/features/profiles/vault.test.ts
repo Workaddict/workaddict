@@ -15,7 +15,7 @@ import {
   type NewToken,
   type VaultData,
 } from './vault'
-import { deriveKey, KDF_ITERATIONS, newKdf } from './vaultCrypto'
+import { deriveKey, KDF_ITERATIONS, newDeviceKey, newKdf } from './vaultCrypto'
 
 const FAST = 1000
 const acmeToken: NewToken = {
@@ -32,9 +32,9 @@ function sample(): VaultData {
   return data
 }
 
-async function sealed(passphrase = 'correct horse battery', data = sample()) {
+async function sealed(password = 'correct horse battery', data = sample()) {
   const kdf = newKdf(FAST)
-  const key = await deriveKey(passphrase, kdf)
+  const key = await deriveKey(password, kdf)
   return { key, kdf, blob: await sealVault(key, kdf, data, 1) }
 }
 
@@ -46,6 +46,13 @@ describe('vault crypto', () => {
     expect(atob(kdf.salt)).toHaveLength(16)
   })
 
+  it('creates a device key that cannot be exported', async () => {
+    const key = await newDeviceKey()
+    expect(key.extractable).toBe(false)
+    expect(key.algorithm).toMatchObject({ name: 'AES-GCM', length: 256 })
+    await expect(crypto.subtle.exportKey('raw', key)).rejects.toThrow()
+  })
+
   it('round-trips the data', async () => {
     const { key, blob } = await sealed()
     const opened = await openVault(key, blob)
@@ -53,9 +60,9 @@ describe('vault crypto', () => {
     expect(opened?.tokens.map((t) => t.token)).toEqual(['github_pat_acme', 'github_pat_globex'])
   })
 
-  it('rejects a wrong passphrase', async () => {
-    const { blob } = await sealed()
-    const wrong = await deriveKey('wrong passphrase!', blob.kdf)
+  it('rejects a wrong password', async () => {
+    const { kdf, blob } = await sealed()
+    const wrong = await deriveKey('wrong password!', kdf)
     expect(await openVault(wrong, blob)).toBeNull()
   })
 
@@ -76,12 +83,13 @@ describe('vault crypto', () => {
   })
 
   it('derives the key with the parameters stored in the vault', async () => {
-    const { blob } = await sealed('correct horse battery')
-    expect(blob.kdf.iterations).toBe(FAST)
-    const fromStored = await deriveKey('correct horse battery', blob.kdf)
+    const { kdf, blob } = await sealed('correct horse battery')
+    expect(blob.kdf).toEqual(kdf)
+    expect(kdf.iterations).toBe(FAST)
+    const fromStored = await deriveKey('correct horse battery', kdf)
     expect(await openVault(fromStored, blob)).not.toBeNull()
     const otherCount = await deriveKey('correct horse battery', {
-      ...blob.kdf,
+      ...kdf,
       iterations: FAST + 1,
     })
     expect(await openVault(otherCount, blob)).toBeNull()
@@ -94,15 +102,48 @@ describe('vault format', () => {
     expect(parseVault(JSON.stringify(blob))).toEqual({ ok: true, blob })
   })
 
+  it('writes version 2', async () => {
+    const { blob } = await sealed()
+    expect(blob.v).toBe(2)
+  })
+
+  it('accepts a v1 vault with a passphrase', async () => {
+    const { key, blob } = await sealed()
+    const v1 = { ...blob, v: 1 }
+    const parsed = parseVault(JSON.stringify(v1))
+    expect(parsed).toEqual({ ok: true, blob: v1 })
+    expect(await openVault(key, v1)).not.toBeNull()
+  })
+
+  it('accepts a v2 vault with a device key', async () => {
+    const key = await newDeviceKey()
+    const blob = await sealVault(key, { name: 'device' }, sample(), 1)
+    expect(parseVault(JSON.stringify(blob))).toEqual({ ok: true, blob })
+    expect((await openVault(key, blob))?.profiles).toHaveLength(2)
+  })
+
+  it('accepts a v2 vault with a password', async () => {
+    const { blob } = await sealed()
+    expect(blob.kdf.name).toBe('PBKDF2')
+    expect(parseVault(blob)).toEqual({ ok: true, blob })
+  })
+
+  it('refuses a malformed protection', async () => {
+    const { blob } = await sealed()
+    const bad = (kdf: unknown, v = 2) => parseVault({ ...blob, v, kdf })
+    expect(bad({ ...blob.kdf, name: 'Argon2id' })).toEqual({ ok: false, error: 'format' })
+    expect(bad({ name: 'device' }, 1)).toEqual({ ok: false, error: 'format' })
+    expect(bad({ name: 'device', salt: 'x' })).toEqual({ ok: false, error: 'format' })
+    expect(bad({ ...blob.kdf, iterations: 0 })).toEqual({ ok: false, error: 'format' })
+    expect(bad(null)).toEqual({ ok: false, error: 'format' })
+    expect(bad(undefined)).toEqual({ ok: false, error: 'format' })
+  })
+
   it('refuses unknown formats and newer versions', async () => {
     const { blob } = await sealed()
     expect(parseVault('not json')).toEqual({ ok: false, error: 'format' })
     expect(parseVault({ ...blob, format: 'other' })).toEqual({ ok: false, error: 'format' })
-    expect(parseVault({ ...blob, v: 2 })).toEqual({ ok: false, error: 'version' })
-    expect(parseVault({ ...blob, kdf: { ...blob.kdf, name: 'Argon2id' } })).toEqual({
-      ok: false,
-      error: 'format',
-    })
+    expect(parseVault({ ...blob, v: 3 })).toEqual({ ok: false, error: 'version' })
   })
 })
 

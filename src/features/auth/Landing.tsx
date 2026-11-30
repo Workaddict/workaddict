@@ -14,8 +14,8 @@ const HIGHLIGHTS: { key: string; icon: IconName }[] = [
   { key: 'import', icon: 'import' },
 ]
 
-/** Headline, key facts and the start page's buttons (`actions`). */
-export function LandingHero({ actions }: { actions: ReactNode }) {
+/** Headline, key facts, the start page's buttons (`actions`) and the way to sign in (`signIn`). */
+export function LandingHero({ actions, signIn }: { actions: ReactNode; signIn?: ReactNode }) {
   const { t } = useI18n()
   return (
     <section className="landing-hero" aria-labelledby="landing-headline">
@@ -41,6 +41,7 @@ export function LandingHero({ actions }: { actions: ReactNode }) {
         </li>
       </ul>
       <div className="row landing-actions">{actions}</div>
+      {signIn}
     </section>
   )
 }
@@ -70,7 +71,7 @@ export function Highlights() {
   )
 }
 
-export function HowItWorks({ onSignIn }: { onSignIn: () => void }) {
+export function HowItWorks() {
   const { t } = useI18n()
   return (
     <section className="landing-section" aria-labelledby="landing-steps">
@@ -95,9 +96,9 @@ export function HowItWorks({ onSignIn }: { onSignIn: () => void }) {
                 </Link>
               )}
               {n === 3 && (
-                <button type="button" className="link-btn step-link" onClick={onSignIn}>
+                <Link to="/login" className="step-link">
                   {t('landing.step3Link')}
-                </button>
+                </Link>
               )}
             </div>
           </li>

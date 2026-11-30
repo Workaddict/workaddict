@@ -99,19 +99,21 @@ const de: HelpContent = {
       {
         heading: 'Arbeitsbereich speichern',
         blocks: [
-          'Wenn du dich mit „Als Arbeitsbereich auf diesem Gerät speichern“ anmeldest, wird das Token in diesem Browser gespeichert, verschlüsselt mit deiner Passphrase.',
+          'Melde dich auf der Anmeldeseite an („Anmelden“ oben auf der Startseite). Mit „Auf diesem Gerät angemeldet bleiben“ wird das Token verschlüsselt in diesem Browser gespeichert, und die App öffnet deinen Arbeitsbereich beim nächsten Mal ohne Nachfrage.',
           'Ohne diese Option bist du nur in diesem Tab angemeldet und gibst das Token beim nächsten Mal erneut ein.',
+          {
+            note: 'Wer dasselbe Browserprofil nutzt, kann deine gespeicherten Arbeitsbereiche öffnen. Auf einem gemeinsam genutzten Computer lass „Angemeldet bleiben“ aus oder setze ein Passwort.',
+          },
         ],
       },
       {
-        heading: 'Die Passphrase',
+        heading: 'Optionales Passwort',
         blocks: [
-          'Die Passphrase verschlüsselt alle gespeicherten Tokens auf diesem Gerät. Sie wird nirgendwohin gesendet.',
+          'Einstellungen → Arbeitsbereiche → „Mit Passwort sperren“ lässt die App bei jedem Besuch nach einem Passwort fragen. Das ist für Computer gedacht, die auch andere nutzen.',
           {
-            note: 'Die Passphrase lässt sich nicht wiederherstellen. Wenn du sie vergisst, setzt du die Arbeitsbereiche auf diesem Gerät zurück und gibst deine Tokens erneut ein. Auf GitHub ändert sich nichts.',
+            note: 'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, setzt du die Arbeitsbereiche auf diesem Gerät zurück und gibst deine Tokens erneut ein. Auf GitHub ändert sich nichts.',
           },
-          '„Bei jedem Besuch nach der Passphrase fragen“ ist am sichersten. „Auf diesem Gerät entsperrt bleiben“ ist bequem auf dem eigenen Computer.',
-          '„Sperren“ im Avatar-Menü entfernt den Schlüssel aus allen offenen Tabs.',
+          'An derselben Stelle kannst du das Passwort ändern oder entfernen. „Sperren“ im Avatar-Menü (nur mit Passwort) schließt die Arbeitsbereiche in allen offenen Tabs.',
         ],
       },
       {
@@ -124,7 +126,7 @@ const de: HelpContent = {
       {
         heading: 'Auf ein anderes Gerät umziehen',
         blocks: [
-          'Einstellungen → Arbeitsbereiche → „Arbeitsbereiche exportieren“ lädt eine verschlüsselte Datei herunter. Importiere sie auf dem anderen Gerät mit derselben Passphrase.',
+          'Einstellungen → Arbeitsbereiche → „Arbeitsbereiche exportieren“ fragt nach einem Datei-Passwort und lädt eine verschlüsselte Datei herunter. Importiere sie auf dem anderen Gerät mit diesem Datei-Passwort.',
         ],
       },
     ],

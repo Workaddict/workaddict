@@ -206,10 +206,8 @@ describe('help overlay', () => {
     await user.click(await screen.findByRole('button', { name: 'alice' }))
     await user.click(screen.getByRole('menuitem', { name: 'Help' }))
     const dialog = await screen.findByRole('dialog', { name: 'Help' })
-    await user.type(within(dialog).getByRole('searchbox'), 'passphrase')
-    expect(
-      within(dialog).getByRole('link', { name: /Workspaces & passphrase/ }),
-    ).toBeInTheDocument()
+    await user.type(within(dialog).getByRole('searchbox'), 'password')
+    expect(within(dialog).getByRole('link', { name: /Workspaces & password/ })).toBeInTheDocument()
   })
 })
 
