@@ -25,7 +25,7 @@ Workaddict is a static website. The browser talks directly to the GitHub API wit
 
 ### Login helper
 
-GitHub's token endpoint needs the app's client secret and allows no cross-origin requests, so a small Cloudflare Worker at `https://login.workaddict.me` trades the authorization code for the token. Its source is [`login-helper/`](login-helper/) in this repository (one file, no runtime dependencies, with tests).
+GitHub's token endpoint needs the app's client secret and allows no cross-origin requests, so a small Cloudflare Worker at `https://workaddict-login.b-lehner1.workers.dev` trades the authorization code for the token. Its source is [`login-helper/`](login-helper/) in this repository (one file, no runtime dependencies, with tests).
 
 - **What it sees:** the authorization code, the PKCE verifier and the resulting token, **once, in transit**.
 - **What it does not do:** it stores nothing (no database, key-value store or cache) and logs neither the request body, the code, the verifier, the token nor GitHub's answer. Its only log line is the status code and the calling origin. It calls nothing except GitHub's token endpoint.
@@ -36,7 +36,7 @@ GitHub's token endpoint needs the app's client secret and allows no cross-origin
 
 **What the app protects against**
 
-- **Script injection (XSS).** A strict Content Security Policy allows scripts only from the app's own origin and network requests only to `api.github.com`, the login helper `login.workaddict.me` and `*.clockify.me`. Trusted Types are enforced, so no string can reach an HTML or script sink, and inline styles are not allowed. React escapes all rendered data.
+- **Script injection (XSS).** A strict Content Security Policy allows scripts only from the app's own origin and network requests only to `api.github.com`, the login helper `workaddict-login.b-lehner1.workers.dev` and `*.clockify.me`. Trusted Types are enforced, so no string can reach an HTML or script sink, and inline styles are not allowed. React escapes all rendered data.
 - **Clickjacking.** The app does not render inside a frame. (The usual `frame-ancestors` header is not available on GitHub Pages, so this is enforced in the app.)
 - **Malformed or malicious repository data.** Any member with push access can write anything into the data repository. The app validates every file: invalid records are not shown and are kept unchanged on write, an entry must belong to the member whose file it is in, colors and logins must have a safe format, and files over 2 MB are not loaded. Problems are listed in a notice instead of breaking the app for the team.
 - **Tokens at rest.** "Stay signed in on this device" stores tokens only in an encrypted workspace vault in `localStorage`, encrypted with AES-GCM-256 under a fresh IV on every write. Tokens, repository names, labels and logins are all inside the ciphertext; only the kind of protection (and for a password its key derivation parameters), a check value and a write counter are plaintext. No key and no token leaves the browser.

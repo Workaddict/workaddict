@@ -34,7 +34,7 @@ The login helper SHALL NOT store anything and SHALL NOT log request bodies, code
 - **THEN** the logs show the request time, origin and status, and no code, verifier or token
 
 ### Requirement: Open source and reproducible deployment
-The login helper's source SHALL live in this repository under `login-helper/` with tests. A GitHub Actions workflow SHALL deploy it to Cloudflare Workers at `https://login.workaddict.me` from the default branch only. `login-helper/README.md` SHALL document the GitHub App settings it relies on and how to rotate the client secret.
+The login helper's source SHALL live in this repository under `login-helper/` with tests. A GitHub Actions workflow SHALL deploy it to Cloudflare Workers at `https://workaddict-login.b-lehner1.workers.dev` from the default branch only. `login-helper/README.md` SHALL document the GitHub App settings it relies on and how to rotate the client secret.
 
 #### Scenario: Deploy after a change
 - **WHEN** a change under `login-helper/` is merged to the default branch

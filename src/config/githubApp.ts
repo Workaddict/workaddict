@@ -8,7 +8,7 @@ export const DEFAULT_GITHUB_APP_CLIENT_ID = 'Iv23liVgl12XQlQAsKGW'
 /** https://github.com/apps/workaddict */
 export const DEFAULT_GITHUB_APP_SLUG = 'workaddict'
 /** The code-for-token exchange service (`login-helper/`). */
-export const DEFAULT_LOGIN_HELPER_URL = 'https://login.workaddict.me'
+export const DEFAULT_LOGIN_HELPER_URL = 'https://workaddict-login.b-lehner1.workers.dev'
 
 export interface GitHubAppConfig {
   /** Empty: no GitHub App, the token form is the only sign-in (self-hosting, design D9). */

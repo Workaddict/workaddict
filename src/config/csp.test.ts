@@ -14,7 +14,7 @@ describe('Content Security Policy', () => {
     expect(csp).toBe(
       BEFORE.replace(
         'connect-src https://api.github.com',
-        'connect-src https://api.github.com https://login.workaddict.me',
+        'connect-src https://api.github.com https://workaddict-login.b-lehner1.workers.dev',
       ),
     )
   })

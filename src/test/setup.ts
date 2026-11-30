@@ -20,7 +20,7 @@ beforeEach(() => {
   // GitHub" turn it on with `enableGitHubApp()` from src/test/githubApp.ts.
   githubApp.clientId = ''
   githubApp.slug = 'workaddict'
-  githubApp.loginHelperUrl = 'https://login.workaddict.me'
+  githubApp.loginHelperUrl = 'https://workaddict-login.b-lehner1.workers.dev'
   resetGitHubSignInForTests()
 })
 

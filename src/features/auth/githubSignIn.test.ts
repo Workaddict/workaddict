@@ -24,7 +24,7 @@ async function begin(context: GitHubSignInContext = { from: 'start' }) {
 beforeEach(() => {
   sessionStorage.clear()
   githubApp.clientId = 'Iv23-test'
-  githubApp.loginHelperUrl = 'https://login.workaddict.me'
+  githubApp.loginHelperUrl = 'https://workaddict-login.b-lehner1.workers.dev'
 })
 
 describe('GitHub sign-in', () => {
@@ -65,7 +65,7 @@ describe('GitHub sign-in', () => {
       context: { from: 'join', repoHint: 'acme/time-data' },
     })
     const [url, init] = fetchFn.mock.calls[0]!
-    expect(url).toBe('https://login.workaddict.me/token')
+    expect(url).toBe('https://workaddict-login.b-lehner1.workers.dev/token')
     expect(JSON.parse(init!.body as string)).toEqual({
       code: 'c0de',
       code_verifier: verifier,

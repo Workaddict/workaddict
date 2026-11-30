@@ -1,6 +1,6 @@
 # Workaddict login helper
 
-A Cloudflare Worker at `https://login.workaddict.me` that finishes "Sign in with GitHub" for
+A Cloudflare Worker at `https://workaddict-login.b-lehner1.workers.dev` that finishes "Sign in with GitHub" for
 the Workaddict app.
 
 ## Why it exists
@@ -65,12 +65,15 @@ that touches `login-helper/`, and deploys with the SHA-pinned `cloudflare/wrangl
 on pushes to `main`. The deploy job runs in the protected `login-helper` environment, which
 holds:
 
-- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with "Workers Scripts: Edit" and "Workers
-  Routes: Edit" for this account and the `workaddict.me` zone only.
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with "Workers Scripts: Edit" for this account
+  only (template "Edit Cloudflare Workers", trimmed).
 - `CLOUDFLARE_ACCOUNT_ID`.
 
-The Cloudflare account must use two-factor authentication. The `workaddict.me` zone is on
-Cloudflare, and `login.workaddict.me` is attached as a Worker custom domain (`wrangler.toml`).
+The Cloudflare account must use two-factor authentication. The helper is served at the account's
+workers.dev address, `https://workaddict-login.b-lehner1.workers.dev` (`workers_dev = true` in
+`wrangler.toml`), because `workaddict.me`'s DNS is not on Cloudflare. If the zone moves to
+Cloudflare later, a custom domain can be added; then change `DEFAULT_LOGIN_HELPER_URL` in
+`src/config/githubApp.ts`, and the CSP follows.
 
 ### First deploy
 
@@ -85,11 +88,11 @@ Smoke test:
 
 ```sh
 # Foreign origin: 403, GitHub is not called
-curl -i -X POST https://login.workaddict.me/token -H 'Origin: https://evil.example' \
+curl -i -X POST https://workaddict-login.b-lehner1.workers.dev/token -H 'Origin: https://evil.example' \
   -H 'Content-Type: application/json' -d '{}'
 
 # Preflight from the app: 204 with Access-Control-Allow-Origin: https://workaddict.me
-curl -i -X OPTIONS https://login.workaddict.me/token -H 'Origin: https://workaddict.me'
+curl -i -X OPTIONS https://workaddict-login.b-lehner1.workers.dev/token -H 'Origin: https://workaddict.me'
 ```
 
 ### Rotating the client secret

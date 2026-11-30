@@ -3,9 +3,10 @@ name = "workaddict-login"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
-# Served only at the custom domain; no *.workers.dev address.
-workers_dev = false
-routes = [{ pattern = "login.workaddict.me", custom_domain = true }]
+# Served at the account's workers.dev address: workaddict.me's DNS is not on Cloudflare, so no
+# custom domain (design D7 fallback). Preview URLs stay off.
+workers_dev = true
+preview_urls = false
 
 # No stored logs: Cloudflare keeps nothing beyond its standard request metrics.
 # Use `npx wrangler tail` to watch the status/origin lines live.

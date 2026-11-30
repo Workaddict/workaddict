@@ -37,7 +37,7 @@ function stubNetwork(repos: Repo[], opts: { ids?: Record<string, number> } = {})
   const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input))
     calls.push(`${init?.method ?? 'GET'} ${url.origin}${url.pathname}`)
-    if (url.origin === 'https://login.workaddict.me') return json({ access_token: 'ghu_alice' })
+    if (url.origin === 'https://workaddict-login.b-lehner1.workers.dev') return json({ access_token: 'ghu_alice' })
     const path = decodeURIComponent(url.pathname)
     const auth = new Headers(init?.headers).get('Authorization')
     if (path.startsWith('/users/')) {
@@ -193,7 +193,7 @@ describe('sign-in page', () => {
     expect(
       await screen.findByRole('heading', { name: 'Signing in with GitHub did not work.' }),
     ).toBeInTheDocument()
-    expect(calls.filter((c) => c.includes('login.workaddict.me'))).toEqual([])
+    expect(calls.filter((c) => c.includes('workaddict-login.b-lehner1.workers.dev'))).toEqual([])
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in with a token instead' })).toHaveAttribute(
       'href',

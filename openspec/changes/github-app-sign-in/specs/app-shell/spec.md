@@ -1,10 +1,10 @@
 ## MODIFIED Requirements
 
 ### Requirement: Content Security Policy
-The system SHALL ship a Content Security Policy that restricts scripts to the app's own origin and network connections to the GitHub API, the Workaddict login helper (`https://login.workaddict.me`) and Clockify's API hosts (`*.clockify.me`). The policy SHALL require Trusted Types for script sinks (`require-trusted-types-for 'script'`) and SHALL allow no Trusted Types policies except ones a bundled library is shown to need, each named explicitly. The policy SHALL NOT allow inline styles unless a bundled library is shown to need them, and the build configuration SHALL name that library.
+The system SHALL ship a Content Security Policy that restricts scripts to the app's own origin and network connections to the GitHub API, the Workaddict login helper (`https://workaddict-login.b-lehner1.workers.dev`) and Clockify's API hosts (`*.clockify.me`). The policy SHALL require Trusted Types for script sinks (`require-trusted-types-for 'script'`) and SHALL allow no Trusted Types policies except ones a bundled library is shown to need, each named explicitly. The policy SHALL NOT allow inline styles unless a bundled library is shown to need them, and the build configuration SHALL name that library.
 
 #### Scenario: Blocked foreign request
-- **WHEN** any code attempts to send a request to a host other than `api.github.com`, `login.workaddict.me` or a `clockify.me` subdomain
+- **WHEN** any code attempts to send a request to a host other than `api.github.com`, `workaddict-login.b-lehner1.workers.dev` or a `clockify.me` subdomain
 - **THEN** the browser blocks the request
 
 #### Scenario: Clockify import request
@@ -21,7 +21,7 @@ The system SHALL ship a Content Security Policy that restricts scripts to the ap
 
 #### Scenario: GitHub sign-in under the policy
 - **WHEN** a user signs in with GitHub in the production build
-- **THEN** the request to `https://login.workaddict.me/token` is allowed and the console shows no CSP violation
+- **THEN** the request to `https://workaddict-login.b-lehner1.workers.dev/token` is allowed and the console shows no CSP violation
 
 ### Requirement: Security policy
 The repository SHALL contain a `SECURITY.md` that explains how to report a vulnerability privately, which version is supported, and the app's threat model (tokens held in browser storage, encrypted in the workspace vault or tab-only, what the device key, the optional password and the export file's password protect against and that they do not protect against script running in the app, against someone using the same browser profile when no password is set, or against a weak password, the Workaddict GitHub App's permissions and that its user tokens do not expire, what the login helper sees and does not store, that the personal token path does not use it, roles enforced by the app only, what the Content Security Policy and frame protection cover). The README SHALL link to it from a security section.

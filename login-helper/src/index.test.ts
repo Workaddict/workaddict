@@ -16,7 +16,7 @@ const TOKEN = 'ghu_secretToken123'
 function post(body: unknown, origin: string | null = APP, path = '/token'): Request {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
   if (origin) headers.Origin = origin
-  return new Request(`https://login.workaddict.me${path}`, {
+  return new Request(`https://workaddict-login.b-lehner1.workers.dev${path}`, {
     method: 'POST',
     headers,
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -138,7 +138,7 @@ describe('login helper', () => {
 
   it('answers the CORS preflight only for allowed origins', async () => {
     const ok = await worker.fetch(
-      new Request('https://login.workaddict.me/token', {
+      new Request('https://workaddict-login.b-lehner1.workers.dev/token', {
         method: 'OPTIONS',
         headers: { Origin: 'http://localhost:5173' },
       }),
@@ -149,7 +149,7 @@ describe('login helper', () => {
     expect(ok.headers.get('Access-Control-Allow-Methods')).toContain('POST')
 
     const bad = await worker.fetch(
-      new Request('https://login.workaddict.me/token', {
+      new Request('https://workaddict-login.b-lehner1.workers.dev/token', {
         method: 'OPTIONS',
         headers: { Origin: 'https://evil.example' },
       }),
@@ -159,12 +159,12 @@ describe('login helper', () => {
   })
 
   it('answers 404 for other paths and 405 for other methods', async () => {
-    const root = await worker.fetch(new Request('https://login.workaddict.me/'), env)
+    const root = await worker.fetch(new Request('https://workaddict-login.b-lehner1.workers.dev/'), env)
     expect(root.status).toBe(404)
     const other = await worker.fetch(post(valid, APP, '/refresh'), env)
     expect(other.status).toBe(404)
     const get = await worker.fetch(
-      new Request('https://login.workaddict.me/token', { headers: { Origin: APP } }),
+      new Request('https://workaddict-login.b-lehner1.workers.dev/token', { headers: { Origin: APP } }),
       env,
     )
     expect(get.status).toBe(405)

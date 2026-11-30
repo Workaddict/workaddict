@@ -3,16 +3,16 @@
 ## 1. Prerequisites and spike
 
 - [x] 1.1 Confirm `simplify-sign-in` is implemented and archived (`#/login`, device-key vault); verify with `openspec list` and that `#/login` exists in `src/app/App.tsx`
-- [ ] 1.2 Register the Workaddict GitHub App by hand (Contents RW, Metadata R, user token expiry off, "Request user authorization during installation" on, callback URLs per design D4; Setup URL is disabled by GitHub); record client ID and slug; verify by installing it on a test organization
+- [x] 1.2 Register the Workaddict GitHub App by hand (Contents RW, Metadata R, user token expiry off, "Request user authorization during installation" on, callback URLs per design D4; Setup URL is disabled by GitHub); record client ID and slug; verify by installing it on a test organization
 - [x] 1.3 Decide the login helper host: `login.workaddict.me` if the `workaddict.me` zone is on Cloudflare, otherwise `*.workers.dev`; if it differs, update the `login-helper`, `github-sign-in` and `app-shell` deltas; verify with `openspec validate github-app-sign-in --strict`
 - [ ] 1.4 Spike with a real app user token: run the existing repository checks, entry read/write, collaborators list and owner team-helper calls for (a) an org repository and (b) a collaborator on another user's personal repository; write down the results and the minimal permissions in design.md; if (b) fails, revise the `team-onboarding` delta to keep classic tokens on "A team on my account"
 
 ## 2. Login helper
 
 - [x] 2.1 Create `login-helper/` (Worker `src/index.ts`, `wrangler.toml`, `package.json`, no runtime deps) per design D7; verify with vitest tests for valid code, GitHub error, foreign origin (no GitHub call), wrong `redirect_uri`, other path/method, and that `console` is never called with the body or token
-- [ ] 2.2 Add `.github/workflows/login-helper.yml` (tests, then the SHA-pinned wrangler action in the protected `login-helper` environment, `main` and `login-helper/**` only); verify by a run on a branch that the tests run and the deploy job is skipped
+- [x] 2.2 Add `.github/workflows/login-helper.yml` (tests, then the SHA-pinned wrangler action in the protected `login-helper` environment, `main` and `login-helper/**` only); verify by a run on a branch that the tests run and the deploy job is skipped
 - [ ] 2.3 Write `login-helper/README.md` (purpose, what it sees and does not store, app settings, secret rotation, local `wrangler dev`); verify by following the local steps
-- [ ] 2.4 Deploy and smoke-test: `curl -X POST` from a foreign origin returns 403, and an `OPTIONS` from `https://workaddict.me` returns the CORS headers
+- [x] 2.4 Deploy and smoke-test: `curl -X POST` from a foreign origin returns 403, and an `OPTIONS` from `https://workaddict.me` returns the CORS headers
 
 ## 3. GitHub sign-in core
 
