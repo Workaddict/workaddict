@@ -5,6 +5,7 @@ import { downloadJson } from '../export/download'
 import { useI18n } from '../../i18n'
 import {
   importConflicts,
+  isPasswordKdf,
   mergeImport,
   openVault,
   parseVault,
@@ -13,78 +14,49 @@ import {
   type VaultData,
 } from './vault'
 import { deriveKey } from './vaultCrypto'
-import { UnlockModeField } from './VaultForms'
-import { useVault, type UnlockMode } from './vaultStore'
+import { NewPasswordForm } from './VaultForms'
+import { useVault } from './vaultStore'
 
 const exportFileName = (now = new Date()) =>
   `workaddict-workspaces-${format(now, 'yyyy-MM-dd')}.json`
 
-/** "Export profiles": re-enter the passphrase, then download the encrypted vault (design D14). */
+/**
+ * "Export workspaces": a file password, entered twice, then the workspaces sealed under it. The
+ * file password is independent of the vault's own protection.
+ */
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n()
   const { vault } = useVault()
-  const [passphrase, setPassphrase] = useState('')
-  const [wrong, setWrong] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    setBusy(true)
-    try {
-      const blob = (await vault.verify(passphrase)) ? vault.exportBlob() : null
-      if (!blob) return setWrong(true)
-      downloadJson(blob, exportFileName())
-      onClose()
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <Modal title={t('profiles.exportTitle')} onClose={onClose}>
-      <form className="stack" onSubmit={(e) => void submit(e)}>
-        <p className="banner banner-warning small" role="note">
-          {t('profiles.exportWarning')}
-        </p>
-        <label className="field">
-          <span>{t('profiles.passphrase')}</span>
-          <input
-            className="input"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={passphrase}
-            onChange={(e) => setPassphrase(e.target.value)}
-          />
-        </label>
-        {wrong && (
-          <div className="banner banner-warning" role="alert">
-            {t('profiles.wrongPassphrase')}
-          </div>
-        )}
-        <div className="modal-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            {t('common.cancel')}
-          </button>
-          <button className="btn btn-primary" disabled={busy}>
-            {busy ? t('profiles.working') : t('profiles.export')}
-          </button>
-        </div>
-      </form>
+      <NewPasswordForm
+        intro={
+          <p className="banner banner-warning small" role="note">
+            {t('profiles.exportWarning')}
+          </p>
+        }
+        label={t('profiles.filePassword')}
+        submitLabel={t('profiles.export')}
+        onCancel={onClose}
+        onSubmit={async (password) => {
+          downloadJson(await vault.exportFile(password), exportFileName())
+          onClose()
+        }}
+      />
     </Modal>
   )
 }
 
 type ImportStep =
   | { name: 'file' }
-  | { name: 'passphrase'; blob: VaultBlob }
-  | { name: 'mode'; blob: VaultBlob; key: CryptoKey }
+  | { name: 'password'; blob: VaultBlob }
   | { name: 'merge'; imported: VaultData; conflicts: ImportConflict[] }
 
 /**
- * "Import profiles" (design D14): without a vault (or replacing a locked one) the file becomes the
- * vault; with an unlocked vault the profiles are merged by repository and the local passphrase
- * stays.
+ * "Import workspaces": without an unlocked vault the file becomes this device's vault (under a new
+ * device key); with an unlocked vault the workspaces are merged by repository and the vault's
+ * protection stays as it is.
  */
 export function ImportDialog({
   onClose,
@@ -94,11 +66,10 @@ export function ImportDialog({
   onImported?: () => void
 }) {
   const { t } = useI18n()
-  const { status, data, mode: savedMode, vault } = useVault()
+  const { status, data, vault } = useVault()
   const [step, setStep] = useState<ImportStep>({ name: 'file' })
   const [error, setError] = useState<string | null>(null)
-  const [passphrase, setPassphrase] = useState('')
-  const [mode, setMode] = useState<UnlockMode>(savedMode)
+  const [password, setPassword] = useState('')
   const [useImported, setUseImported] = useState<Record<string, boolean>>({})
   const [busy, setBusy] = useState(false)
 
@@ -112,32 +83,27 @@ export function ImportDialog({
     if (!file) return
     const parsed = parseVault(await file.text())
     if (!parsed.ok) return setError(t(`profiles.importErrors.${parsed.error}`))
-    setStep({ name: 'passphrase', blob: parsed.blob })
+    // A copy of a device vault, not an export: it cannot be opened anywhere else.
+    if (!isPasswordKdf(parsed.blob.kdf)) return setError(t('profiles.importErrors.format'))
+    setStep({ name: 'password', blob: parsed.blob })
   }
 
-  const checkPassphrase = async (e: FormEvent, blob: VaultBlob) => {
+  const checkPassword = async (e: FormEvent, blob: VaultBlob) => {
     e.preventDefault()
+    if (!isPasswordKdf(blob.kdf)) return
     setBusy(true)
     setError(null)
     try {
-      const key = await deriveKey(passphrase, blob.kdf)
-      const imported = await openVault(key, blob)
-      if (!imported) return setError(t('profiles.importErrors.passphrase'))
+      const imported = await openVault(await deriveKey(password, blob.kdf), blob)
+      if (!imported) return setError(t('profiles.importErrors.password'))
       if (status === 'unlocked' && data) {
         setStep({ name: 'merge', imported, conflicts: importConflicts(data, imported) })
-      } else {
-        setStep({ name: 'mode', blob, key })
+        return
       }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const adopt = async (blob: VaultBlob, key: CryptoKey) => {
-    setBusy(true)
-    try {
-      await vault.adopt(blob, key, mode)
+      await vault.adopt(imported)
       done()
+    } catch {
+      setError(t('profiles.importErrors.notSaved'))
     } finally {
       setBusy(false)
     }
@@ -175,41 +141,25 @@ export function ImportDialog({
           </>
         )}
 
-        {step.name === 'passphrase' && (
-          <form className="stack" onSubmit={(e) => void checkPassphrase(e, step.blob)}>
+        {step.name === 'password' && (
+          <form className="stack" onSubmit={(e) => void checkPassword(e, step.blob)}>
             <label className="field">
-              <span>{t('profiles.filePassphrase')}</span>
+              <span>{t('profiles.filePassword')}</span>
               <input
                 className="input"
                 type="password"
                 required
                 autoComplete="off"
-                value={passphrase}
-                onChange={(e) => setPassphrase(e.target.value)}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
               />
             </label>
             <div className="modal-actions">
               <button className="btn btn-primary" disabled={busy}>
-                {busy ? t('profiles.working') : t('profiles.continue')}
+                {busy ? t('profiles.working') : t('profiles.import')}
               </button>
             </div>
           </form>
-        )}
-
-        {step.name === 'mode' && (
-          <>
-            <UnlockModeField mode={mode} onChange={setMode} />
-            <p className="muted small">{t('profiles.importPassphraseKept')}</p>
-            <div className="modal-actions">
-              <button
-                className="btn btn-primary"
-                disabled={busy}
-                onClick={() => void adopt(step.blob, step.key)}
-              >
-                {t('profiles.import')}
-              </button>
-            </div>
-          </>
         )}
 
         {step.name === 'merge' && (
@@ -220,9 +170,9 @@ export function ImportDialog({
             {step.conflicts.map((c) => {
               const k = c.repo.toLowerCase()
               return (
-                <fieldset key={k} className="stack" style={{ gap: 6 }}>
+                <fieldset key={k} className="choice-group">
                   <legend>{t('profiles.importConflict', { repo: c.repo })}</legend>
-                  <label className="checkbox">
+                  <label className="choice">
                     <input
                       type="radio"
                       name={`conflict-${k}`}
@@ -231,7 +181,7 @@ export function ImportDialog({
                     />
                     <span>{t('profiles.keepLocal')}</span>
                   </label>
-                  <label className="checkbox">
+                  <label className="choice">
                     <input
                       type="radio"
                       name={`conflict-${k}`}
@@ -260,7 +210,7 @@ export function ImportDialog({
             {error}
           </div>
         )}
-        {step.name !== 'merge' && step.name !== 'mode' && (
+        {step.name !== 'merge' && (
           <div className="modal-actions">
             <button type="button" className="btn" onClick={onClose}>
               {t('common.cancel')}

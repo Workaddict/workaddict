@@ -31,7 +31,7 @@ import {
   type VaultData,
   type VaultProfile,
 } from '../profiles/vault'
-import { getVault, type UnlockMode } from '../profiles/vaultStore'
+import { getVault, VaultLockedError } from '../profiles/vaultStore'
 import { VAULT_KEY } from '../profiles/vaultSync'
 import { onAuthExpired } from './authEvents'
 import { createDemoAdapter } from './demoData'
@@ -60,45 +60,43 @@ export type AuthState =
       user: Member
       /** Set for a saved profile; missing for tab-only, legacy and demo sessions. */
       profileId?: string
-      /** A plaintext session remembered by an earlier version (design D10). */
+      /**
+       * A plaintext session remembered by an earlier version that could not be moved into the
+       * vault yet (IndexedDB unavailable); the next visit tries again.
+       */
       legacy?: boolean
+      /** "Stay signed in" was asked for, but this browser cannot store the key: tab only. */
+      notSaved?: boolean
     }
 
 export type ReadyState = Extract<AuthState, { status: 'ready' }>
-
-/** Passphrase and unlock mode for a vault created together with the first profile. */
-export interface NewVault {
-  passphrase: string
-  mode: UnlockMode
-}
 
 export interface SaveAsProfile {
   /** GitHub login of the token's user, from the sign-in check. */
   login: string
   /** Replace the token of this profile instead of adding one (design D9). */
   replaceProfileId?: string
-  /** No vault yet: create it with this passphrase. */
-  newVault?: NewVault
 }
 
 export interface AuthContextValue {
   state: AuthState
   /**
    * Opens a session; credentials must already be validated (see checkLogin). With `save`, the
-   * session becomes a profile in the vault, otherwise it lasts for this tab only.
+   * session becomes a profile in the vault (creating a device-key vault when there is none),
+   * otherwise it lasts for this tab only. Throws `VaultLockedError` for a locked password vault.
    */
   login(session: Session, save: SaveAsProfile | false): Promise<void>
   /** Ends a tab-only, legacy or demo session. */
   logout(reason?: 'sessionExpired'): Promise<void>
   /** Opens a saved profile in this tab; throws when it cannot be opened. */
   switchProfile(id: string): Promise<void>
-  /** Locks the vault in every tab. */
+  /** Locks a password vault in every tab. */
   lock(): Promise<void>
   removeProfile(id: string): Promise<void>
   /** Removes the vault, the stored key, plaintext and tab sessions and cached data. */
   forgetAll(): Promise<void>
   /** Saves the current tab-only or legacy session as a profile; deletes the plaintext session. */
-  saveCurrentAsProfile(newVault?: NewVault): Promise<void>
+  saveCurrentAsProfile(): Promise<void>
 }
 
 /** Exported for tests, which provide a ready session directly. */
@@ -156,7 +154,41 @@ function hasStoredSession(): boolean {
   }
 }
 
-const vaultPersists = () => getVault().getSnapshot().mode === 'stay'
+/** Repository content stays on disk only while the vault opens without a prompt. */
+const vaultPersists = () => getVault().getSnapshot().protection === 'device'
+
+/**
+ * Saves a profile with `apply`: into the unlocked vault, or into a new device-key vault when there
+ * is none (or it cannot be read any more).
+ */
+async function saveToVault(apply: (d: VaultData) => VaultData): Promise<void> {
+  const vault = getVault()
+  const { status } = vault.getSnapshot()
+  if (status === 'unlocked') await vault.update(apply)
+  else if (status === 'none' || status === 'unreadable') await vault.create(apply(emptyVault()))
+  else throw new VaultLockedError()
+}
+
+/** The vault change that saves `session` as a profile (or replaces a profile's token). */
+function profileApply(
+  session: Extract<Session, { mode: 'github' }>,
+  login: string,
+  replaceProfileId?: string,
+) {
+  const token = tokenEntry(session, login)
+  const result = { profileId: replaceProfileId ?? '' }
+  const apply = (d: VaultData): VaultData => {
+    if (replaceProfileId) return replaceToken(d, replaceProfileId, token)
+    const [data, id] = saveProfile(
+      d,
+      { repo: session.repo, branch: session.branch, ownerType: session.ownerType },
+      token,
+    )
+    result.profileId = id
+    return data
+  }
+  return { apply, result }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -228,7 +260,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const snap = vault.getSnapshot()
       const legacy = snap.status === 'none' ? loadLegacySession() : null
       // Without a stored key nothing may stay on disk, e.g. from a closed tab.
-      if (!(snap.status !== 'none' && snap.mode === 'stay') && !legacy) void clearBlobCache()
+      if (!(snap.status === 'unlocked' && snap.protection === 'device') && !legacy) {
+        void clearBlobCache()
+      }
       if (cancelled) return
 
       if (tab) {
@@ -259,9 +293,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (legacy) {
+        let next: ReadyState
         try {
-          const next = await open(legacy, true)
-          if (!cancelled) setState({ ...next, legacy: true })
+          next = await open(legacy, true)
         } catch (e) {
           if (cancelled) return
           if (isStorageError(e, 'auth') || isStorageError(e, 'notFound')) {
@@ -269,7 +303,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             void clearBlobCache()
             signOutTab('sessionExpired')
           } else setState({ status: 'loggedOut', reason: 'unreachable' })
+          return
         }
+        if (cancelled) return
+        // Move the plaintext session into a device-key vault without asking (design D5).
+        if (legacy.mode === 'github') {
+          const { apply, result } = profileApply(legacy, next.user.login)
+          try {
+            await vault.create(apply(emptyVault()))
+            clearLegacySession()
+            setActiveProfile(result.profileId)
+            if (!cancelled) setState({ ...next, profileId: result.profileId })
+            return
+          } catch {
+            // IndexedDB cannot store the key: keep the plaintext session until a later visit.
+          }
+        }
+        if (!cancelled) setState({ ...next, legacy: true })
         return
       }
 
@@ -352,27 +402,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState(next)
         return
       }
-      const mode = save.newVault?.mode ?? vault.getSnapshot().mode
-      const next = await open(session, mode === 'stay')
-      const token = tokenEntry(session, save.login)
-      let profileId = save.replaceProfileId ?? ''
-      const apply = (d: VaultData): VaultData => {
-        if (save.replaceProfileId) return replaceToken(d, save.replaceProfileId, token)
-        const [data, id] = saveProfile(
-          d,
-          { repo: session.repo, branch: session.branch, ownerType: session.ownerType },
-          token,
-        )
-        profileId = id
-        return data
+      const { status } = vault.getSnapshot()
+      if (status === 'locked') throw new VaultLockedError()
+      const creates = status !== 'unlocked'
+      const next = await open(session, creates || vaultPersists())
+      const { apply, result } = profileApply(session, save.login, save.replaceProfileId)
+      try {
+        await saveToVault(apply)
+      } catch (e) {
+        if (!creates || e instanceof VaultLockedError) throw e
+        // The browser cannot store a key (IndexedDB unavailable): this tab only, with a note.
+        saveTabSession(session)
+        setActiveProfile(null)
+        signInAttempt.clear()
+        queryClient.clear()
+        setState({ ...(await open(session, false)), notSaved: true })
+        return
       }
-      if (save.newVault) await vault.create(save.newVault.passphrase, mode, apply(emptyVault()))
-      else await vault.update(apply)
       clearTabSession()
-      setActiveProfile(profileId)
+      setActiveProfile(result.profileId)
       signInAttempt.clear()
       queryClient.clear()
-      setState({ ...next, profileId })
+      setState({ ...next, profileId: result.profileId })
     },
     [vault, queryClient, setState],
   )
@@ -393,9 +444,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const lock = useCallback(async () => {
-    const persisted = vaultPersists()
     await vault.lock()
-    if (persisted) await clearBlobCache()
+    // Content cached while the vault had no password may still be on disk.
+    await clearBlobCache()
   }, [vault])
 
   const removeProfile = useCallback(
@@ -421,31 +472,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clearBlobCache()
   }, [vault])
 
-  const saveCurrentAsProfile = useCallback(
-    async (newVault?: NewVault) => {
-      const s = stateRef.current
-      if (s.status !== 'ready' || s.session.mode !== 'github' || s.profileId) return
-      const session = s.session
-      const token = tokenEntry(session, s.user.login)
-      let profileId = ''
-      const apply = (d: VaultData): VaultData => {
-        const [data, id] = saveProfile(
-          d,
-          { repo: session.repo, branch: session.branch, ownerType: session.ownerType },
-          token,
-        )
-        profileId = id
-        return data
-      }
-      if (newVault) await vault.create(newVault.passphrase, newVault.mode, apply(emptyVault()))
-      else await vault.update(apply)
-      clearTabSession()
-      if (s.legacy) clearLegacySession()
-      setActiveProfile(profileId)
-      setState({ ...s, profileId, legacy: false })
-    },
-    [vault, setState],
-  )
+  const saveCurrentAsProfile = useCallback(async () => {
+    const s = stateRef.current
+    if (s.status !== 'ready' || s.session.mode !== 'github' || s.profileId) return
+    const { apply, result } = profileApply(s.session, s.user.login)
+    await saveToVault(apply)
+    clearTabSession()
+    if (s.legacy) clearLegacySession()
+    setActiveProfile(result.profileId)
+    setState({ ...s, profileId: result.profileId, legacy: false, notSaved: false })
+  }, [setState])
 
   const value = useMemo(
     () => ({

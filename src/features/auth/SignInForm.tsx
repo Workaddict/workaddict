@@ -5,8 +5,7 @@ import { useI18n } from '../../i18n'
 import { parseRepo } from '../../storage'
 import { githubLinks } from '../onboarding/githubLinks'
 import { profileForRepo, reusableTokens, type VaultToken } from '../profiles/vault'
-import { emptyNewPassphrase, newPassphraseError } from '../profiles/passphrase'
-import { NewPassphraseFields, UnlockForm } from '../profiles/VaultForms'
+import { UnlockForm } from '../profiles/VaultForms'
 import { useVault } from '../profiles/vaultStore'
 import { useAuth } from './AuthContext'
 import { tokenKind } from './session'
@@ -23,7 +22,7 @@ function pickReusable(tokens: VaultToken[], owner: string): VaultToken | undefin
 }
 
 /**
- * Repository and token fields, the checks, and the sign-in. Used on the start page, as the last
+ * Repository and token fields, the checks, and the sign-in. Used on the sign-in page, as the last
  * step of the setup wizard and of the join flow, on "Add project" and for replacing a profile's
  * token. With `lockRepo`, the repository comes from an invite link (or is the profile's) and can
  * only be changed on purpose. A failed sign-in moves to the fix page; coming back from there
@@ -40,6 +39,7 @@ export function SignInForm({
   footer,
   submitLabel,
   defaultSave,
+  focus = false,
 }: {
   id?: string
   from?: SignInFrom
@@ -51,12 +51,14 @@ export function SignInForm({
   header?: ReactNode
   footer?: (busy: boolean) => ReactNode
   submitLabel?: string
-  /** Initial "Save as a profile"; by default on unless the vault is locked. */
+  /** Initial "Stay signed in on this device"; by default on unless the vault is locked. */
   defaultSave?: boolean
+  /** Puts the cursor in the first field (the sign-in page). */
+  focus?: boolean
 }) {
   const { t } = useI18n()
   const location = useLocation()
-  const { status, data, mode: savedMode, vault } = useVault()
+  const { status, data, vault } = useVault()
   const signedIn = useAuth().state.status === 'ready'
   const adds = addsWorkspace(from, signedIn)
   const [resume] = useState(() => {
@@ -71,22 +73,21 @@ export function SignInForm({
   )
   const [save, setSave] = useState(resume?.save ?? defaultSave ?? status !== 'locked')
   const [choice, setChoice] = useState<'reuse' | 'new'>(resume?.reused ? 'new' : 'reuse')
-  const [step, setStep] = useState<'form' | 'create' | 'unlock'>('form')
-  const [newPass, setNewPass] = useState(emptyNewPassphrase)
-  const [triedCreate, setTriedCreate] = useState(false)
+  const [step, setStep] = useState<'form' | 'unlock'>('form')
   const { submit: signIn, busy } = useSignIn()
   const formRef = useRef<HTMLFormElement>(null)
   const repoId = useId()
   const tokenId = useId()
 
   // "Change token or repository" on the fix page brings the user back here.
-  const focusForm = (location.state as { resume?: boolean } | null)?.resume === true
+  const resumed = (location.state as { resume?: boolean } | null)?.resume === true
+  const focusForm = focus || resumed
   useEffect(() => {
     if (!focusForm) return
     const form = formRef.current
-    form?.scrollIntoView?.({ block: 'center' })
+    if (resumed) form?.scrollIntoView?.({ block: 'center' })
     form?.querySelector<HTMLInputElement>('input:not([readonly])')?.focus({ preventScroll: true })
-  }, [focusForm])
+  }, [focusForm, resumed])
 
   const owner = parseRepo(repo)?.owner
   const reusable =
@@ -101,7 +102,7 @@ export function SignInForm({
       : undefined
   const wantsSave = savesProfile({ save, from }, signedIn)
 
-  const run = (newVault?: { passphrase: string; mode: 'ask' | 'stay' }) =>
+  const run = () =>
     signIn({
       token: reusing?.token ?? token,
       repo,
@@ -109,19 +110,14 @@ export function SignInForm({
       from,
       ...(profileId ? { profileId } : {}),
       ...(reusing ? { reused: true } : {}),
-      ...(newVault ? { newVault } : {}),
     })
 
+  // The check comes first; a vault is created only after it succeeds. Only a locked password
+  // vault needs a step before the check, to be able to save afterwards.
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (existing) return
+    if (existing || busy) return
     if (wantsSave && status === 'locked') return setStep('unlock')
-    if (wantsSave && status === 'none') {
-      if (step !== 'create') return setStep('create')
-      setTriedCreate(true)
-      if (newPassphraseError(newPass)) return
-      return void run({ passphrase: newPass.passphrase, mode: newPass.mode })
-    }
     void run()
   }
 
@@ -131,9 +127,8 @@ export function SignInForm({
         {header}
         <p>{t('profiles.unlockToSave')}</p>
         <UnlockForm
-          initialMode={savedMode}
-          onUnlock={async (passphrase, mode) => {
-            if (!(await vault.unlock(passphrase, mode))) return false
+          onUnlock={async (password) => {
+            if (!(await vault.unlock(password))) return false
             setStep('form')
             void run()
             return true
@@ -162,7 +157,7 @@ export function SignInForm({
           required
           autoComplete="off"
           spellCheck={false}
-          readOnly={repoLocked || step === 'create'}
+          readOnly={repoLocked}
           placeholder={t('login.repoPlaceholder')}
           value={repo}
           onChange={(e) => setRepo(e.target.value)}
@@ -179,9 +174,9 @@ export function SignInForm({
       )}
       {existing && <ExistingProfile repo={existing.repo} profileId={existing.id} />}
       {!existing && reusable && (
-        <fieldset className="stack" style={{ gap: 6 }}>
-          <legend className="small">{t('login.token')}</legend>
-          <label className="checkbox">
+        <fieldset className="choice-group">
+          <legend>{t('login.token')}</legend>
+          <label className="choice">
             <input
               type="radio"
               name="token-choice"
@@ -194,7 +189,7 @@ export function SignInForm({
                 : t('profiles.reuse', { owner: reusable.owner })}
             </span>
           </label>
-          <label className="checkbox">
+          <label className="choice">
             <input
               type="radio"
               name="token-choice"
@@ -218,7 +213,6 @@ export function SignInForm({
             type="password"
             autoComplete="off"
             spellCheck={false}
-            readOnly={step === 'create'}
             placeholder={t('login.tokenPlaceholder')}
             value={token}
             onChange={(e) => setToken(e.target.value)}
@@ -234,26 +228,15 @@ export function SignInForm({
         </div>
       )}
 
-      {step === 'create' ? (
-        <section className="stack" aria-labelledby={`${id ?? 'sign-in'}-vault`}>
-          <h3 id={`${id ?? 'sign-in'}-vault`}>{t('profiles.createTitle')}</h3>
-          <p className="muted small">{t('profiles.createIntro')}</p>
-          <NewPassphraseFields value={newPass} onChange={setNewPass} showErrors={triedCreate} />
-          <button type="button" className="link-btn" onClick={() => setStep('form')}>
-            {t('profiles.back')}
-          </button>
-        </section>
-      ) : (
-        !adds &&
-        from !== 'profile' && (
-          <div className="stack" style={{ gap: 2 }}>
-            <label className="checkbox">
-              <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
-              <span>{t('login.saveProfile')}</span>
-            </label>
-            <span className="muted small">{t('login.saveProfileHint')}</span>
-          </div>
-        )
+      {!adds && from !== 'profile' && (
+        <label className="checkbox">
+          <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+          <span>
+            {t('login.staySignedIn')}
+            <br />
+            <span className="muted small">{t('login.staySignedInHint')}</span>
+          </span>
+        </label>
       )}
 
       <button className="btn btn-primary btn-lg" disabled={busy || !!existing}>

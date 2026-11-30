@@ -2,17 +2,35 @@ import type { TokenKind } from '../auth/session'
 import { makeCheck, open, seal, verifyCheck, type KdfParams } from './vaultCrypto'
 
 /**
- * The vault format (design D1). Only the KDF parameters, `check` and `rev` are plaintext; tokens,
+ * The vault format. Only the protection (`kdf`), `check` and `rev` are plaintext; tokens,
  * repository names, labels and logins are inside `data`.
+ *
+ * v1: always PBKDF2 (a passphrase). v2: `kdf` is either PBKDF2 (the optional password) or
+ * `{ name: 'device' }` (a random key kept in IndexedDB). Export files keep the v1 shape.
  */
 
 export const VAULT_FORMAT = 'workaddict-vault'
-export const VAULT_VERSION = 1
+export const VAULT_VERSION = 2
+/** Export files: always PBKDF2, readable by versions before the device key. */
+export const EXPORT_VERSION = 1
+
+export interface DeviceKdf {
+  name: 'device'
+}
+
+export type VaultKdf = KdfParams | DeviceKdf
+
+export type VaultProtection = 'device' | 'password'
+
+export const protectionOf = (kdf: VaultKdf): VaultProtection =>
+  kdf.name === 'device' ? 'device' : 'password'
+
+export const isPasswordKdf = (kdf: VaultKdf): kdf is KdfParams => kdf.name === 'PBKDF2'
 
 export interface VaultBlob {
   format: typeof VAULT_FORMAT
   v: number
-  kdf: KdfParams
+  kdf: VaultKdf
   check: string
   iv: string
   data: string
@@ -69,14 +87,8 @@ export function parseVault(
   if (!b || typeof b !== 'object' || b.format !== VAULT_FORMAT)
     return { ok: false, error: 'format' }
   if (typeof b.v !== 'number' || b.v > VAULT_VERSION) return { ok: false, error: 'version' }
-  const kdf = b.kdf as Partial<KdfParams> | undefined
   if (
-    !kdf ||
-    kdf.name !== 'PBKDF2' ||
-    kdf.hash !== 'SHA-256' ||
-    typeof kdf.iterations !== 'number' ||
-    kdf.iterations < 1 ||
-    typeof kdf.salt !== 'string' ||
+    !validKdf(b.kdf, b.v) ||
     typeof b.check !== 'string' ||
     typeof b.iv !== 'string' ||
     typeof b.data !== 'string'
@@ -84,6 +96,21 @@ export function parseVault(
     return { ok: false, error: 'format' }
   }
   return { ok: true, blob: b as VaultBlob }
+}
+
+/** v1 knows only PBKDF2; v2 also the device key. */
+function validKdf(raw: unknown, v: number): boolean {
+  const kdf = raw as Partial<KdfParams> | Partial<DeviceKdf> | null | undefined
+  if (!kdf || typeof kdf !== 'object') return false
+  if (kdf.name === 'device') return v >= 2 && Object.keys(kdf).length === 1
+  const k = kdf as Partial<KdfParams>
+  return (
+    k.name === 'PBKDF2' &&
+    k.hash === 'SHA-256' &&
+    typeof k.iterations === 'number' &&
+    k.iterations >= 1 &&
+    typeof k.salt === 'string'
+  )
 }
 
 function parseData(text: string): VaultData {
@@ -97,7 +124,7 @@ function parseData(text: string): VaultData {
 /** Encrypts `data` into a blob with a fresh IV. */
 export async function sealVault(
   key: CryptoKey,
-  kdf: KdfParams,
+  kdf: VaultKdf,
   data: VaultData,
   rev: number,
   check?: string,
@@ -111,6 +138,19 @@ export async function sealVault(
     ...sealed,
     rev,
   }
+}
+
+/**
+ * An export file: `data` sealed under a password key, in the v1 shape (no `rev`) so that older
+ * versions can import it.
+ */
+export async function sealExport(
+  key: CryptoKey,
+  kdf: KdfParams,
+  data: VaultData,
+): Promise<VaultBlob> {
+  const sealed = await seal(key, JSON.stringify(data))
+  return { format: VAULT_FORMAT, v: EXPORT_VERSION, kdf, check: await makeCheck(key), ...sealed }
 }
 
 /** Decrypts the blob; null when the key does not fit. */

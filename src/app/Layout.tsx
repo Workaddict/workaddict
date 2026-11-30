@@ -19,7 +19,7 @@ import { useAccess, useTeamRoles } from '../features/data/hooks'
 import { RoleBadge, TEAM_SECTION_ID } from '../features/settings/TeamRoles'
 import { fixPathForProfile } from '../features/profiles/profileNav'
 import { ProfileName } from '../features/profiles/StartScreens'
-import { MigrationNotice } from '../features/profiles/MigrationNotice'
+import { NotSavedNotice, PasswordQuestion } from '../features/profiles/VaultNotices'
 import { useRunningTimers } from '../features/profiles/timerProbe'
 import { tokenOf } from '../features/profiles/vault'
 import { useVault } from '../features/profiles/vaultStore'
@@ -108,7 +108,7 @@ function UserMenu() {
   const { logout, lock, switchProfile, removeProfile } = useAuth()
   const { user, session, profileId } = useSessionData()
   const access = useAccess()
-  const { status, data } = useVault()
+  const { status, data, protection } = useVault()
   const navigate = useNavigate()
   const toast = useToast()
   const confirm = useConfirm()
@@ -252,10 +252,12 @@ function UserMenu() {
                 <Icon name="trash" size={16} />
                 {t('profiles.removeThis')}
               </button>
-              <button className="menu-item" role="menuitem" onClick={() => void lock()}>
-                <Icon name="lock" size={16} />
-                {t('profiles.lock')}
-              </button>
+              {protection === 'password' && (
+                <button className="menu-item" role="menuitem" onClick={() => void lock()}>
+                  <Icon name="lock" size={16} />
+                  {t('profiles.lock')}
+                </button>
+              )}
             </>
           ) : (
             <button className="menu-item" role="menuitem" onClick={() => void logout()}>
@@ -342,7 +344,8 @@ export function Layout() {
 
       <main className="main">
         {adapter.readOnly && <div className="banner banner-warning">{t('readOnly')}</div>}
-        <MigrationNotice />
+        <NotSavedNotice />
+        <PasswordQuestion />
         <DataProblemsNotice />
         <RolesHint />
         <StopOnClosePrompt />

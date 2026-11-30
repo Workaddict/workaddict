@@ -28,7 +28,7 @@ export const GLOSSARY = {
   'data-repo': 'token',
   token: 'token',
   workspace: 'workspaces',
-  passphrase: 'workspaces',
+  password: 'workspaces',
   demo: 'glossary',
   role: 'roles',
   owner: 'roles',

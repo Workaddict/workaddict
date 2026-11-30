@@ -2,13 +2,27 @@
 
 ## Purpose
 TBD - created by archiving change guided-team-onboarding. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Setup wizard entry
-The start page SHALL offer a "Set up a team" action that opens the owner setup wizard at `#/setup` without signing in.
+The start page SHALL offer a "Set up a team" action that opens the owner setup wizard at `#/setup` without signing in. The wizard SHALL also be reachable while signed in, from "+ Add workspace", and SHALL then be shown without app chrome. Signed in, the wizard's back link SHALL return to "+ Add workspace", and its sign-in step SHALL behave like "+ Add workspace": the "Save as a profile" option SHALL NOT be shown, the repository SHALL always be saved as a workspace and the tab SHALL switch to it, an already saved repository SHALL offer "Open workspace" and "Replace token" instead of signing in, and a suitable vault token SHALL be offered for reuse. The current workspace SHALL stay saved and SHALL NOT be replaced by an unsaved session.
 
 #### Scenario: Open wizard from start page
 - **WHEN** a logged-out visitor clicks "Set up a team" on the start page
 - **THEN** the setup wizard opens at its first step
+
+#### Scenario: Open wizard while signed in
+- **WHEN** a signed-in user opens `#/setup`
+- **THEN** the setup wizard opens without app chrome instead of the tracker, and its back link leads to "+ Add workspace"
+
+#### Scenario: Finish wizard while signed in
+- **WHEN** a signed-in user with workspace `acme/time-data` finishes the wizard for `acme/client-hours` and the check succeeds
+- **THEN** `acme/client-hours` is saved as a workspace, the tab switches to it, and `acme/time-data` is still listed in the workspace switcher
+
+#### Scenario: Failed sign-in from the wizard while signed in
+- **WHEN** the check at the end of the wizard fails for a signed-in user
+- **THEN** the fix page opens, the current workspace stays signed in, and "Change token or repository" returns to the matching wizard step
 
 ### Requirement: Setup path for one person or a team
 The setup wizard SHALL first ask who the setup is for and SHALL remember the answer with the rest of the progress. The choice SHALL be presented as a selector with three options: "Just me", "A team with an organization" and "A team on my account". The selector SHALL stay visible at the top of the wizard after a choice is made. Choosing an option SHALL mark it as selected and open the rest of the wizard below it, and the user SHALL be able to switch to another option at any time from the same selector. Before a choice is made, nothing below the selector SHALL be shown except a short hint on which option to pick. A person who only tracks their own time SHALL NOT be asked to create an organization, because a fine-grained token reaches a private repository in the user's own account without one.
@@ -145,7 +159,7 @@ Before the final sign-in step, the wizard SHALL show an invite link `#/join?repo
 - **THEN** the message is shown selected in a read-only text field so the owner can copy it manually
 
 ### Requirement: Join flow
-Opening `#/join?repo=<owner>/<name>` while logged out SHALL show a join flow for that repository with these steps in order: accept the invitation, confirm access to the repository in the browser, create a token, sign in. The token step SHALL stay locked until the member confirms they can open the repository. The sign-in step SHALL prefill the repository. With `&kind=user`, the invitation step SHALL link to the repository invitation `https://github.com/<owner>/<name>/invitations`, and the token step SHALL guide the member to a classic token with the "repo" scope, warning that it can access all of their repositories.
+Opening `#/join?repo=<owner>/<name>` SHALL show a join flow for that repository with these steps in order: accept the invitation, confirm access to the repository in the browser, create a token, sign in. This SHALL apply while logged out and while signed in; signed in, the flow SHALL be shown without app chrome, its back link SHALL return to "+ Add workspace", and its sign-in step SHALL add a workspace as described for the setup wizard entry. The token step SHALL stay locked until the member confirms they can open the repository. The sign-in step SHALL prefill the repository. With `&kind=user`, the invitation step SHALL link to the repository invitation `https://github.com/<owner>/<name>/invitations`, and the token step SHALL guide the member to a classic token with the "repo" scope, warning that it can access all of their repositories.
 
 #### Scenario: Valid join link
 - **WHEN** a logged-out member opens `#/join?repo=my-team/time-data`
@@ -156,8 +170,12 @@ Opening `#/join?repo=<owner>/<name>` while logged out SHALL show a join flow for
 - **THEN** the invitation step links to `https://github.com/ben/time-data/invitations` and, once access is confirmed, the token step links to the classic token form with the "repo" scope and shows the warning
 
 #### Scenario: Invalid join link
-- **WHEN** a member opens `#/join?repo=not a repo`
+- **WHEN** a logged-out member opens `#/join?repo=not a repo`
 - **THEN** the start page opens with a notice that the invite link is invalid
+
+#### Scenario: Invalid join link while signed in
+- **WHEN** a signed-in user opens `#/join?repo=not a repo`
+- **THEN** "+ Add workspace" opens with a notice that the invite link is invalid
 
 #### Scenario: Member cannot open the repository
 - **WHEN** the member answers that the repository shows a 404 page
@@ -168,8 +186,8 @@ Opening `#/join?repo=<owner>/<name>` while logged out SHALL show a join flow for
 - **THEN** the token step unlocks with a prefilled token creation link and a checklist naming the resource owner, the repository and the Contents read-and-write permission
 
 #### Scenario: Logged-in user opens join link
-- **WHEN** a signed-in user opens a join link
-- **THEN** the app shows the tracker page as for any unknown route
+- **WHEN** a signed-in user with workspace `acme/time-data` opens `#/join?repo=globex/hours`
+- **THEN** the join flow for `globex/hours` opens, and after a successful sign-in step `globex/hours` is saved as a workspace and the tab switches to it while `acme/time-data` stays saved
 
 ### Requirement: Team helper for owners
 On the settings page, owners of the data repository SHALL see the invite link and message with copy buttons. For a repository owned by an organization, they SHALL also see an "Add a member" section with the people page link and generated `gh` commands, and a link to the organization's pending token requests. For a repository owned by a personal account, they SHALL instead see an "Add a member" section linking to the repository's collaborator settings.
@@ -270,3 +288,13 @@ The last setup step SHALL be titled "Check setup and sign in". When sign-in from
 - **WHEN** sign-in from the setup wizard fails because the token's resource owner is not `my-team`
 - **THEN** the fix page links back to the setup wizard with the token step opened
 
+### Requirement: Visual guidance in setup steps
+Each setup wizard step and each join step that sends the user to a GitHub screen SHALL show a cropped screenshot of the control the user has to find there, loaded from the app's own origin, with alternative text describing what to look for, and the step SHALL stay understandable when the image does not load. Terms from the glossary in these steps SHALL be marked as glossary terms with info tips (see `contextual-hints`), and each step SHALL link to the matching help topic.
+
+#### Scenario: Token step
+- **WHEN** a new member views the token step of the join flow
+- **THEN** the step shows a screenshot of GitHub's fine-grained token form with the repository access setting highlighted, and "Token" is underlined with a tip
+
+#### Scenario: Image missing
+- **WHEN** the screenshot of the repository step fails to load
+- **THEN** the step text, the "Done when …" criterion and the actions are still shown, and the alternative text describes the screen

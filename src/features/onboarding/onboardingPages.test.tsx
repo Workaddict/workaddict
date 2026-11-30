@@ -8,6 +8,7 @@ import { FakeGitHub } from '../../storage/github/fakeGitHub'
 import { AuthContext, type AuthContextValue } from '../auth/AuthContext'
 import { FixPage } from '../auth/FixPage'
 import { LoginPage } from '../auth/LoginPage'
+import { SignInPage } from '../auth/SignInPage'
 import { signInAttempt } from '../auth/signInAttempt'
 import HelpPage from '../help/HelpPage'
 import { ApprovePage } from './ApprovePage'
@@ -29,6 +30,7 @@ function renderAt(path: string) {
             <Route path="help/:topic" element={<HelpPage shell="public" />} />
             <Route path="fix" element={<FixPage />} />
             <Route path="approve" element={<ApprovePage />} />
+            <Route path="login" element={<SignInPage />} />
             <Route path="*" element={<LoginPage />} />
           </Routes>
         </MemoryRouter>
@@ -72,16 +74,20 @@ describe('CopyText', () => {
 })
 
 describe('start page', () => {
-  it('opens the setup wizard from the hero, the sign-in card and the steps', () => {
+  it('opens the setup wizard from the hero and the steps', () => {
     renderAt('/')
     expect(screen.getByRole('link', { name: 'Set up for free' })).toHaveAttribute('href', '/setup')
-    expect(screen.getByRole('link', { name: 'Start the setup' })).toHaveAttribute('href', '/setup')
     const steps = screen.getByRole('region', { name: 'How it works' })
     expect(within(steps).getByRole('link', { name: 'Open the setup guide' })).toHaveAttribute(
       'href',
       '/setup',
     )
     expect(within(steps).getByText(/Got an invite link/)).toBeInTheDocument()
+  })
+
+  it('links the setup wizard from the sign-in page', () => {
+    renderAt('/login')
+    expect(screen.getByRole('link', { name: 'Start the setup' })).toHaveAttribute('href', '/setup')
   })
 
   it('explains order, owner and approval on the token help page', () => {
@@ -124,18 +130,18 @@ describe('sign-in failure', () => {
     vi.stubGlobal('fetch', gh.fetch)
   })
 
-  /** Signs in for this tab only unless `save` keeps "Save as a workspace on this device" checked. */
+  /** Signs in for this tab only unless `save` keeps "Stay signed in on this device" checked. */
   function signIn(repo: string, token = 'github_pat_anna', save = false) {
     fireEvent.change(screen.getByLabelText('Data repository'), { target: { value: repo } })
     fireEvent.change(screen.getByLabelText('GitHub token'), { target: { value: token } })
-    if (!save) fireEvent.click(screen.getByLabelText('Save as a workspace on this device'))
+    if (!save) fireEvent.click(screen.getByLabelText(/Stay signed in on this device/))
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   }
 
   const fixHeading = (name: string | RegExp) => screen.findByRole('heading', { level: 1, name })
 
   it('moves to the fix page with the member’s own steps and a message for the owner', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('my-team/other')
     await fixHeading('Your token cannot see the repository my-team/other.')
     expect(screen.queryByText(/Free time tracking/)).toBeNull()
@@ -158,7 +164,7 @@ describe('sign-in failure', () => {
   })
 
   it('asks for the repo scope instead of the resource owner for classic tokens', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('my-team/other', 'ghp_anna')
     await fixHeading(/cannot see the repository/)
     expect(screen.getByText(/needs the “repo” scope/)).toBeInTheDocument()
@@ -166,7 +172,7 @@ describe('sign-in failure', () => {
   })
 
   it('points out a misspelled owner without bothering the owner', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('my-tema/time-data')
     await fixHeading('There is no GitHub account or organization named “my-tema”.')
     expect(screen.getByText(/copy owner\/name from the address bar/)).toBeInTheDocument()
@@ -174,7 +180,7 @@ describe('sign-in failure', () => {
   })
 
   it('explains that fine-grained tokens cannot reach another person’s repo', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('ben/time-data')
     await fixHeading(/belongs to the personal account of ben/)
     expect(
@@ -183,14 +189,14 @@ describe('sign-in failure', () => {
   })
 
   it('names the user’s own repo', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('anna/time-data')
     await fixHeading(/in your own account/)
   })
 
   it('asks for a read-and-write token and offers the owner message for read-only access', async () => {
     gh.push = false
-    renderAt('/')
+    renderAt('/login')
     signIn('my-team/time-data')
     await fixHeading('You can read the repository my-team/time-data, but not write to it.')
     expect(screen.getByText(/Contents: Read-only/)).toBeInTheDocument()
@@ -199,7 +205,7 @@ describe('sign-in failure', () => {
 
   it('tries again with the token kept in memory and signs in', async () => {
     gh.push = false
-    const { login } = renderAt('/')
+    const { login } = renderAt('/login')
     signIn('my-team/time-data')
     await fixHeading(/but not write to it/)
     expect(JSON.stringify(localStorage)).not.toContain('github_pat_anna')
@@ -216,7 +222,7 @@ describe('sign-in failure', () => {
 
   it('shows the new error when trying again fails differently', async () => {
     gh.push = false
-    renderAt('/')
+    renderAt('/login')
     signIn('my-team/time-data')
     await fixHeading(/but not write to it/)
     gh.users = {}
@@ -225,7 +231,7 @@ describe('sign-in failure', () => {
   })
 
   it('goes back to the form with the entered values', async () => {
-    renderAt('/')
+    renderAt('/login')
     signIn('my-team/other')
     await fixHeading(/cannot see the repository/)
     fireEvent.click(screen.getByRole('link', { name: 'Change token or repository' }))
@@ -266,7 +272,7 @@ describe('sign-in failure', () => {
   })
 
   it('signs in and remembers that the repo belongs to an organization', async () => {
-    const { login } = renderAt('/')
+    const { login } = renderAt('/login')
     signIn('my-team/time-data')
     await waitFor(() => expect(login).toHaveBeenCalled())
     expect(login.mock.calls[0]).toEqual([
@@ -279,39 +285,25 @@ describe('sign-in failure', () => {
     ])
   })
 
-  it('asks for a passphrase before saving the first profile', async () => {
-    const { login } = renderAt('/')
+  it('saves the first workspace right after the check, without asking for a password', async () => {
+    const { login } = renderAt('/login')
+    expect(screen.getByLabelText(/Stay signed in on this device/)).toBeChecked()
+    expect(screen.getByText('Not for shared computers.')).toBeInTheDocument()
     signIn('my-team/time-data', 'github_pat_anna', true)
-    expect(await screen.findByText('Protect your workspaces with a passphrase')).toBeInTheDocument()
-    expect(screen.getByText(/cannot be recovered/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('New passphrase'), { target: { value: 'too short' } })
-    fireEvent.change(screen.getByLabelText('Repeat the passphrase'), {
-      target: { value: 'too short' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('at least 10 characters')
-    expect(login).not.toHaveBeenCalled()
-
-    fireEvent.change(screen.getByLabelText('New passphrase'), {
-      target: { value: 'correct horse battery' },
-    })
-    fireEvent.change(screen.getByLabelText('Repeat the passphrase'), {
-      target: { value: 'correct horse battery' },
-    })
-    fireEvent.click(screen.getByLabelText(/Stay unlocked on this device/))
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.getByRole('button', { name: 'Checking…' })).toBeDisabled()
+    expect(screen.getByLabelText('Data repository')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('GitHub token')).not.toHaveAttribute('readonly')
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
     await waitFor(() => expect(login).toHaveBeenCalled())
-    expect(login.mock.calls[0]![1]).toEqual({
-      login: 'anna',
-      newVault: { passphrase: 'correct horse battery', mode: 'stay' },
-    })
+    expect(login.mock.calls[0]![1]).toEqual({ login: 'anna' })
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
   })
 
   it('moves to the fix page from the join flow and returns to its sign-in step', async () => {
     renderAt('/join?repo=my-team/time-data')
     fireEvent.click(screen.getByRole('button', { name: 'I can see it' }))
     fireEvent.change(screen.getByLabelText('GitHub token'), { target: { value: 'github_pat_x' } })
-    fireEvent.click(screen.getByLabelText('Save as a workspace on this device'))
+    fireEvent.click(screen.getByLabelText(/Stay signed in on this device/))
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await fixHeading(/GitHub rejected this token/)
     fireEvent.click(screen.getByRole('link', { name: 'Change token or repository' }))
@@ -782,11 +774,9 @@ describe('join flow', () => {
     expect(screen.getByRole('button', { name: 'I can see it' })).toBeInTheDocument()
   })
 
-  it('falls back to the start page for an invalid link', () => {
+  it('falls back to the sign-in page for an invalid link', () => {
     renderAt('/join?repo=not%20a%20repo')
     expect(screen.getByText(/This invite link is invalid/)).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Free time tracking. Your data stays yours.' }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument()
   })
 })

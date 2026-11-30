@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { useConfirm } from '../../components/Modal'
 import { useI18n } from '../../i18n'
@@ -11,13 +11,14 @@ import { UnlockForm } from './VaultForms'
 import { useVault } from './vaultStore'
 
 /**
- * The start page of a locked vault (design D3, D15): passphrase, "Stay unlocked", reset after a
- * forgotten passphrase, import, and signing in without saving. Shows no repository names.
+ * The start page of a vault with a password while it is locked: one password field, reset after a
+ * forgotten password, import, and signing in without saving. Shows no repository names.
  */
 export function UnlockScreen({ onPlainSignIn }: { onPlainSignIn: () => void }) {
   const { t } = useI18n()
-  const { mode, vault } = useVault()
+  const { vault } = useVault()
   const { forgetAll } = useAuth()
+  const navigate = useNavigate()
   const confirm = useConfirm()
   const [forgot, setForgot] = useState(false)
   const [importing, setImporting] = useState(false)
@@ -27,7 +28,10 @@ export function UnlockScreen({ onPlainSignIn }: { onPlainSignIn: () => void }) {
       message: t('profiles.resetConfirm'),
       confirmLabel: t('profiles.reset'),
     })
-    if (ok) await forgetAll()
+    if (!ok) return
+    // Navigate first: this screen unmounts as soon as the vault is gone.
+    navigate('/login', { replace: true })
+    await forgetAll()
   }
 
   return (
@@ -36,7 +40,7 @@ export function UnlockScreen({ onPlainSignIn }: { onPlainSignIn: () => void }) {
         <h2 id="unlock-title">{t('profiles.unlockTitle')}</h2>
         <p className="muted small">{t('profiles.unlockIntro')}</p>
       </div>
-      <UnlockForm initialMode={mode} onUnlock={(p, m) => vault.unlock(p, m)} />
+      <UnlockForm onUnlock={(p) => vault.unlock(p)} />
       <button
         type="button"
         className="link-btn"
@@ -81,7 +85,7 @@ export function ProfilePicker({
   onPlainSignIn: () => void
 }) {
   const { t } = useI18n()
-  const { data } = useVault()
+  const { data, protection } = useVault()
   const { switchProfile, lock } = useAuth()
   const [importing, setImporting] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
@@ -140,9 +144,11 @@ export function ProfilePicker({
         <button type="button" className="link-btn" onClick={() => setImporting(true)}>
           {t('profiles.import')}
         </button>
-        <button type="button" className="link-btn" onClick={() => void lock()}>
-          {t('profiles.lock')}
-        </button>
+        {protection === 'password' && (
+          <button type="button" className="link-btn" onClick={() => void lock()}>
+            {t('profiles.lock')}
+          </button>
+        )}
         <span className="spacer" />
         <button type="button" className="link-btn" onClick={onPlainSignIn}>
           {t('profiles.signInWithoutSaving')}

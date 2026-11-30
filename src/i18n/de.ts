@@ -43,15 +43,14 @@ const de: Resources = {
     logout: 'Abmelden',
   },
   login: {
-    title: 'Schon eingerichtet? Anmelden',
-    subtitle: 'Verbinde dein Daten-Repository mit einem GitHub-Token.',
+    title: 'Anmelden',
+    backToStart: 'Zurück zur Startseite',
     token: 'GitHub-Token',
     tokenPlaceholder: 'github_pat_…',
     repo: 'Daten-Repository',
     repoPlaceholder: 'owner/name',
-    saveProfile: 'Als Arbeitsbereich auf diesem Gerät speichern',
-    saveProfileHint:
-      'Speichert das Token auf diesem Gerät, verschlüsselt mit deiner Passphrase, damit du zwischen Arbeitsbereichen wechseln kannst. Nur auf dem eigenen Gerät verwenden, nicht auf gemeinsam genutzten Computern.',
+    staySignedIn: 'Auf diesem Gerät angemeldet bleiben',
+    staySignedInHint: 'Nicht auf gemeinsam genutzten Computern.',
     classicToken:
       'Das ist ein klassisches Token. Es hat meist Zugriff auf alle deine Repositories. Sicherer ist ein Fine-grained Token, das nur auf das Daten-Repository zugreifen kann.',
     classicTokenLink: 'Fine-grained Token erstellen',
@@ -154,10 +153,10 @@ const de: Resources = {
     reuse: 'Dein Token für {{owner}} verwenden',
     reuseClassic: 'Dein klassisches Token verwenden ({{login}})',
     newToken: 'Neues Token eingeben',
-    passphrase: 'Passphrase',
-    newPassphrase: 'Neue Passphrase',
-    confirmPassphrase: 'Passphrase wiederholen',
-    currentPassphrase: 'Aktuelle Passphrase',
+    password: 'Passwort',
+    newPassword: 'Neues Passwort',
+    confirmPassword: 'Passwort wiederholen',
+    currentPassword: 'Aktuelles Passwort',
     minLength: 'Mindestens {{count}} Zeichen. Ein paar Wörter merkt man sich leicht.',
     strength: {
       weak: 'schwach',
@@ -165,33 +164,20 @@ const de: Resources = {
       strong: 'stark',
     },
     errors: {
-      tooShort: 'Die Passphrase braucht mindestens {{count}} Zeichen.',
-      mismatch: 'Die beiden Passphrasen stimmen nicht überein.',
+      tooShort: 'Das Passwort braucht mindestens {{count}} Zeichen.',
+      mismatch: 'Die beiden Passwörter stimmen nicht überein.',
     },
     noRecovery:
-      'Die Passphrase lässt sich nicht wiederherstellen. Wenn du sie vergisst, musst du deine Tokens neu eingeben. Auf GitHub geht nichts verloren.',
-    createTitle: 'Arbeitsbereiche mit einer Passphrase schützen',
-    createIntro:
-      'Deine Tokens werden auf diesem Gerät gespeichert, verschlüsselt mit einer Passphrase, die du wählst. Sie verlässt diesen Browser nie.',
-    unlockMode: 'Wann nach der Passphrase gefragt wird',
-    mode: {
-      ask: 'Bei jedem Besuch nach der Passphrase fragen',
-      askHint:
-        'Offene Tabs teilen den entsperrten Zustand. Nachdem alle Tabs geschlossen sind, fragt die App erneut.',
-      stay: 'Auf diesem Gerät entsperrt bleiben',
-      stayHint:
-        'Speichert einen nicht auslesbaren Schlüssel in diesem Browser, damit du nicht erneut gefragt wirst. Nur für eigene Geräte.',
-    },
+      'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, meldest du dich mit deinen Tokens neu an. Auf GitHub geht nichts verloren.',
     working: 'Einen Moment…',
     unlock: 'Entsperren',
     unlockTitle: 'Arbeitsbereiche entsperren',
-    unlockIntro:
-      'Deine gespeicherten Arbeitsbereiche sind auf diesem Gerät verschlüsselt. Gib deine Passphrase ein.',
+    unlockIntro: 'Gib dein Passwort ein, um deine gespeicherten Arbeitsbereiche zu öffnen.',
     unlockToSave: 'Entsperre deine Arbeitsbereiche, um diesen zu speichern.',
-    wrongPassphrase: 'Falsche Passphrase',
-    forgot: 'Passphrase vergessen?',
+    wrongPassword: 'Falsches Passwort',
+    forgot: 'Passwort vergessen?',
     forgotText:
-      'Die Passphrase lässt sich nicht wiederherstellen. Du kannst die Arbeitsbereiche auf diesem Gerät zurücksetzen und dich mit deinen Tokens neu anmelden. Auf GitHub ändert sich nichts.',
+      'Das Passwort lässt sich nicht wiederherstellen. Du kannst die Arbeitsbereiche auf diesem Gerät zurücksetzen und dich mit deinen Tokens neu anmelden. Auf GitHub ändert sich nichts.',
     reset: 'Arbeitsbereiche zurücksetzen',
     resetConfirm:
       'Alle gespeicherten Arbeitsbereiche, Tokens und zwischengespeicherten Daten auf diesem Gerät löschen? Du musst deine Tokens neu eingeben. Auf GitHub ändert sich nichts.',
@@ -200,25 +186,36 @@ const de: Resources = {
       'Entfernt alle gespeicherten Arbeitsbereiche und Tokens, den gespeicherten Schlüssel und alle zwischengespeicherten Daten aus diesem Browser.',
     forgetConfirm:
       'Alle Arbeitsbereiche auf diesem Gerät vergessen? Alle offenen Tabs werden abgemeldet und du musst deine Tokens neu eingeben. Auf GitHub ändert sich nichts.',
-    changePassphrase: 'Passphrase ändern',
-    changePassphraseExports: 'Früher exportierte Dateien brauchen weiterhin die alte Passphrase.',
-    passphraseChanged: 'Passphrase geändert.',
+    setPassword: 'Mit Passwort sperren',
+    setPasswordHint:
+      'Für gemeinsam genutzte Computer: Die App fragt dann bei jedem Besuch nach dem Passwort.',
+    setPasswordIntro:
+      'Die App fragt bei jedem Öffnen nach diesem Passwort. Sinnvoll, wenn auch andere diesen Computer nutzen.',
+    passwordSet: 'Passwort gesetzt. Die App fragt beim nächsten Besuch danach.',
+    passwordHint: 'Die App fragt bei jedem Besuch nach deinem Passwort.',
+    changePassword: 'Passwort ändern',
+    passwordChanged: 'Passwort geändert.',
+    removePassword: 'Passwort entfernen',
+    removePasswordIntro:
+      'Die App öffnet sich dann ohne Nachfrage. Mach das nur auf deinem eigenen Gerät.',
+    passwordRemoved: 'Passwort entfernt. Die App öffnet sich auf diesem Gerät ohne Nachfrage.',
+    questionTitle: 'Weiter nach dem Passwort fragen?',
+    questionText:
+      'Deine gespeicherten Arbeitsbereiche brauchen auf deinem eigenen Gerät kein Passwort mehr, um geschützt zu sein. Behalte es, wenn auch andere diesen Computer nutzen. Sonst entferne es, dann öffnet sich die App ohne Nachfrage.',
+    keepPassword: 'Passwort behalten',
     export: 'Arbeitsbereiche exportieren',
     exportTitle: 'Arbeitsbereiche exportieren',
     exportWarning:
-      'Die Datei enthält deine Tokens, verschlüsselt mit deiner Passphrase. Wer Datei und Passphrase hat, bekommt deinen Zugriff. Ohne Passphrase ist die Datei nutzlos, auch für dich.',
+      'Die Datei enthält deine Tokens, verschlüsselt mit dem Datei-Passwort, das du hier wählst. Wer Datei und Passwort hat, bekommt deinen Zugriff. Ohne Passwort ist die Datei nutzlos, auch für dich.',
+    filePassword: 'Datei-Passwort',
     import: 'Arbeitsbereiche importieren',
     importTitle: 'Arbeitsbereiche importieren',
     importPrompt: 'Arbeitsbereiche von einem anderen Gerät exportiert?',
     importIntro: 'Wähle eine aus Workaddict exportierte Datei (workaddict-workspaces-….json).',
     importFile: 'Datei',
     importReplacesLocked:
-      'Die importierte Datei ersetzt die gesperrten Arbeitsbereiche auf diesem Gerät, und ihre Passphrase wird deine.',
-    filePassphrase: 'Passphrase der Datei',
-    continue: 'Weiter',
-    importPassphraseKept: 'Die Passphrase der Datei wird die Passphrase auf diesem Gerät.',
-    importMergeIntro:
-      'Die Datei enthält {{count}} Arbeitsbereiche. Neue werden hinzugefügt; deine Passphrase bleibt gleich.',
+      'Die importierte Datei ersetzt die gesperrten Arbeitsbereiche auf diesem Gerät.',
+    importMergeIntro: 'Die Datei enthält {{count}} Arbeitsbereiche. Neue werden hinzugefügt.',
     importConflict: '{{repo}} hat in der Datei ein anderes Token',
     keepLocal: 'Token dieses Geräts behalten',
     useImported: 'Importiertes Token verwenden',
@@ -226,13 +223,13 @@ const de: Resources = {
       format: 'Das ist keine Workaddict-Arbeitsbereichsdatei.',
       version:
         'Diese Datei stammt von einer neueren Version von Workaddict. Aktualisiere zuerst die App.',
-      passphrase: 'Falsche Passphrase für diese Datei. Es wurde nichts importiert.',
+      password: 'Falsches Passwort für diese Datei. Es wurde nichts importiert.',
+      notSaved: 'Dieser Browser kann keine Arbeitsbereiche speichern. Es wurde nichts importiert.',
     },
-    migrationNotice:
-      'Dein Token ist unverschlüsselt auf diesem Gerät gespeichert. Schütze es mit einer Passphrase und füge weitere Arbeitsbereiche hinzu.',
-    protect: 'Mit Passphrase schützen und Arbeitsbereiche aktivieren',
-    protectTitle: 'Token schützen',
-    protected: 'Dein Token ist jetzt auf diesem Gerät verschlüsselt.',
+    notSaved:
+      'Dieser Browser kann keine Anmeldungen speichern. Du bleibst nur in diesem Tab angemeldet.',
+    deviceKeyLost:
+      'Die gespeicherten Arbeitsbereiche auf diesem Gerät konnten nicht geöffnet werden. Bitte melde dich erneut an.',
     tabOnlyHint:
       'Diese Sitzung gilt nur für diesen Tab. Speichere sie als Arbeitsbereich, um später zurückzuwechseln.',
     saveCurrent: 'Als Arbeitsbereich speichern',
@@ -245,6 +242,8 @@ const de: Resources = {
     factOpenSourceLink: 'Code auf GitHub ansehen',
     factData: 'Deine Einträge bleiben in deinem eigenen privaten GitHub-Repository.',
     demo: 'Demo ausprobieren',
+    signIn: 'Anmelden',
+    signInPrompt: 'Schon eingerichtet?',
     highlightsTitle: 'Alles, was ein kleines Team braucht',
     highlights: {
       freeTitle: 'Kostenlos, ohne Server',

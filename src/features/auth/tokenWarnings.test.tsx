@@ -7,7 +7,7 @@ import { ToastProvider } from '../../components/Toasts'
 import { createMemoryAdapter } from '../../storage'
 import SettingsPage from '../settings/SettingsPage'
 import { AuthContext, type AuthState } from './AuthContext'
-import { LoginPage } from './LoginPage'
+import { SignInPage } from './SignInPage'
 import { tokenKind, type Session } from './session'
 import { fakeAuth } from '../../test/fakeAuth'
 
@@ -42,7 +42,7 @@ describe('login page token warnings', () => {
     fireEvent.change(screen.getByPlaceholderText('github_pat_…'), { target: { value } })
 
   it('warns while a classic token is entered, without blocking sign-in', () => {
-    renderWith({ status: 'loggedOut' }, <LoginPage />)
+    renderWith({ status: 'loggedOut' }, <SignInPage />)
     expect(screen.queryByText(CLASSIC_WARNING)).toBeNull()
     typeToken('ghp_123')
     const warning = screen.getByText(CLASSIC_WARNING)
@@ -56,17 +56,16 @@ describe('login page token warnings', () => {
   })
 
   it('shows no warning for a fine-grained token', () => {
-    renderWith({ status: 'loggedOut' }, <LoginPage />)
+    renderWith({ status: 'loggedOut' }, <SignInPage />)
     typeToken('github_pat_123')
     expect(screen.queryByText(CLASSIC_WARNING)).toBeNull()
   })
 
-  it('explains that saving a profile is for personal devices', () => {
-    renderWith({ status: 'loggedOut' }, <LoginPage />)
-    expect(screen.getByLabelText('Save as a workspace on this device')).toBeChecked()
-    expect(
-      screen.getByText(/encrypted with your passphrase.*only on your own device/),
-    ).toBeInTheDocument()
+  it('notes that staying signed in is not for shared computers', () => {
+    renderWith({ status: 'loggedOut' }, <SignInPage />)
+    expect(screen.getByLabelText(/Stay signed in on this device/)).toBeChecked()
+    expect(screen.getByText('Not for shared computers.')).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/password|encrypt/i)
   })
 })
 

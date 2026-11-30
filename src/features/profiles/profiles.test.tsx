@@ -13,15 +13,24 @@ import { TEST_ITERATIONS } from './testVault'
 import { clearTimerProbeCache, probeTimers } from './timerProbe'
 import {
   emptyVault,
+  openVault,
   saveProfile,
+  sealVault,
   setRejected,
   tokenOf,
   type NewToken,
   type VaultBlob,
   type VaultData,
 } from './vault'
-import { createVaultStore, getVault, resetVaultForTests, type VaultStore } from './vaultStore'
-import { browserEnv, VAULT_KEY } from './vaultSync'
+import { deriveKey, newKdf } from './vaultCrypto'
+import {
+  createVaultStore,
+  getVault,
+  PASSWORD_ASKED_KEY,
+  resetVaultForTests,
+  type VaultStore,
+} from './vaultStore'
+import { browserEnv, VAULT_KEY, type VaultEnv } from './vaultSync'
 
 const PASS = 'correct horse battery'
 const ACME = 'github_pat_acme'
@@ -54,9 +63,30 @@ function setUsers(users: Record<string, string>) {
   for (const gh of repos) gh.users = { ...users }
 }
 
-function newStore(): VaultStore {
-  const store = createVaultStore(browserEnv(), { iterations: TEST_ITERATIONS })
+function newStore(env: Partial<VaultEnv> = {}): VaultStore {
+  const store = createVaultStore({ ...browserEnv(), ...env }, { iterations: TEST_ITERATIONS })
   resetVaultForTests(store)
+  return store
+}
+
+/** A store whose browser refuses to keep the device key (IndexedDB unavailable). */
+function storeWithoutKeys(): VaultStore {
+  return newStore({
+    keys: {
+      get: async () => undefined,
+      set: async () => {
+        throw new Error('IndexedDB unavailable')
+      },
+      remove: async () => {},
+    },
+  })
+}
+
+/** A vault with the optional password. */
+async function passwordStore(data: VaultData) {
+  const store = newStore()
+  await store.create(data)
+  await store.setPassword(PASS)
   return store
 }
 
@@ -121,7 +151,7 @@ afterEach(async () => {
 describe('profile sessions', () => {
   it('opens the most recently used profile and switches with one click', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.create(sample())
     const { clear } = renderApp()
     expect(await currentRepo()).toContain('globex/hours')
     const chip = () => document.querySelector('.header .project-chip')!
@@ -133,7 +163,6 @@ describe('profile sessions', () => {
       'aria-checked',
       'true',
     )
-    expect(within(menu).getByRole('menuitem', { name: 'Lock' })).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: /Add workspace/ })).toBeInTheDocument()
     clear.mockClear()
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: /acme\/time-data/ }))
@@ -146,9 +175,22 @@ describe('profile sessions', () => {
     )
   })
 
+  it('offers "Lock" in the menu only with a password', async () => {
+    const store = newStore()
+    await store.create(sample())
+    renderApp()
+    let menu = await openMenu()
+    expect(within(menu).queryByRole('menuitem', { name: 'Lock' })).toBeNull()
+    fireEvent.click(await avatar())
+
+    await act(() => store.setPassword(PASS))
+    menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: 'Lock' })).toBeInTheDocument()
+  })
+
   it('opens the switcher from the workspace pill and renames a workspace', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.create(sample())
     renderApp('/settings')
     const pill = await screen.findByRole('button', {
       name: 'Workspace: globex/hours. Switch workspace',
@@ -174,7 +216,7 @@ describe('profile sessions', () => {
 
   it('marks a rejected token and shows the profile picker', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.create(sample())
     setUsers({ [ACME]: 'anna' })
     renderApp()
     expect(await screen.findByRole('heading', { name: 'Choose a workspace' })).toBeInTheDocument()
@@ -188,7 +230,7 @@ describe('profile sessions', () => {
 
   it('keeps tokens out of plaintext storage', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.create(sample())
     renderApp()
     await avatar()
     const everything = JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage })
@@ -198,30 +240,100 @@ describe('profile sessions', () => {
   })
 })
 
-describe('start page', () => {
-  it('asks for the passphrase without showing repository names', async () => {
+describe('sign-in', () => {
+  async function signIn(token: string) {
+    renderApp('/login')
+    fireEvent.change(await screen.findByLabelText('Data repository'), {
+      target: { value: 'acme/time-data' },
+    })
+    fireEvent.change(screen.getByLabelText('GitHub token'), { target: { value: token } })
+    expect(screen.getByLabelText(/Stay signed in on this device/)).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  }
+
+  it('checks first, then saves a device vault and opens the tracker without a password', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.init()
+    await signIn(ACME)
+    expect(screen.queryByLabelText(/password/i)).toBeNull()
+    expect(await currentRepo()).toContain('acme/time-data')
+    expect(store.getSnapshot()).toMatchObject({ status: 'unlocked', protection: 'device' })
+    expect(store.getSnapshot().data!.profiles.map((p) => p.repo)).toEqual(['acme/time-data'])
+  })
+
+  it('shows the workspace to a signed-in user who opens the sign-in page', async () => {
+    const store = newStore()
+    await store.create(sample())
+    renderApp('/login')
+    expect(await currentRepo()).toContain('globex/hours')
+    expect(window.location.hash).toBe('#/')
+  })
+
+  it('creates no vault when GitHub rejects the token', async () => {
+    const store = newStore()
+    await store.init()
+    await signIn('github_pat_bad')
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /GitHub rejected this token/ }),
+    ).toBeInTheDocument()
+    expect(store.getSnapshot().status).toBe('none')
+    expect(localStorage.getItem(VAULT_KEY)).toBeNull()
+  })
+
+  it('falls back to this tab only when the browser cannot store the key', async () => {
+    const store = storeWithoutKeys()
+    await store.init()
+    await signIn(ACME)
+    expect(await currentRepo()).toContain('acme/time-data')
+    expect(screen.getByText(/cannot save sign-ins/)).toBeInTheDocument()
+    expect(localStorage.getItem(VAULT_KEY)).toBeNull()
+    expect(sessionStorage.getItem('workaddict.session')).toBeTruthy()
+  })
+
+  it('explains that saved workspaces could not be opened when the device key is gone', async () => {
+    const store = newStore()
+    await store.create(sample())
+    resetVaultForTests(null)
+    newStore({ keys: { get: async () => undefined, set: async () => {}, remove: async () => {} } })
+    renderApp()
+    expect(await screen.findByText(/could not be opened. Please sign in again/)).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/login')
+  })
+})
+
+describe('start page', () => {
+  it('asks for the password without showing repository names', async () => {
+    const store = await passwordStore(sample())
     await store.lock()
     renderApp()
     expect(
       await screen.findByRole('heading', { name: 'Unlock your workspaces' }),
     ).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(/acme|globex/)
+    expect(screen.getAllByLabelText(/password/i)).toHaveLength(1)
+    expect(screen.queryByRole('checkbox')).toBeNull()
 
-    fireEvent.change(screen.getByLabelText('Passphrase'), { target: { value: 'wrong one!!' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong one!!' } })
     fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong passphrase')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong password')
     expect(store.getSnapshot().status).toBe('locked')
 
-    fireEvent.change(screen.getByLabelText('Passphrase'), { target: { value: PASS } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: PASS } })
     fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
     expect(await currentRepo()).toContain('globex/hours')
   })
 
+  it('shows the unlock screen on the sign-in page too', async () => {
+    const store = await passwordStore(sample())
+    await store.lock()
+    renderApp('/login')
+    expect(
+      await screen.findByRole('heading', { name: 'Unlock your workspaces' }),
+    ).toBeInTheDocument()
+  })
+
   it('locks from the menu', async () => {
-    const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    const store = await passwordStore(sample())
     renderApp()
     const menu = await openMenu()
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Lock' }))
@@ -231,29 +343,119 @@ describe('start page', () => {
     expect(store.getSnapshot().status).toBe('locked')
   })
 
-  it('resets after a forgotten passphrase', async () => {
-    const store = newStore()
-    await store.create(PASS, 'stay', sample())
+  it('resets after a forgotten password', async () => {
+    const store = await passwordStore(sample())
     await store.lock()
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: 'Forgot passphrase?' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Forgot password?' }))
     expect(screen.getByText(/Nothing changes on GitHub/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Reset workspaces' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reset workspaces' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Already set up? Sign in' }),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/login')
     expect(localStorage.getItem(VAULT_KEY)).toBeNull()
   })
 
   it('signs in without saving from the unlock screen', async () => {
-    const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    const store = await passwordStore(sample())
     await store.lock()
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in without saving' }))
-    expect(screen.getByLabelText('Save as a workspace on this device')).not.toBeChecked()
+    expect(await screen.findByLabelText(/Stay signed in on this device/)).not.toBeChecked()
+    expect(window.location.hash).toBe('#/login')
+  })
+})
+
+describe('password in settings', () => {
+  it('sets, changes and removes the password', async () => {
+    const store = newStore()
+    await store.create(sample())
+    renderApp('/settings')
+    const section = await screen.findByRole('region', { name: 'Workspaces' })
+    expect(within(section).queryByRole('button', { name: 'Change password' })).toBeNull()
+    expect(within(section).queryByRole('radio')).toBeNull()
+
+    fireEvent.click(within(section).getByRole('button', { name: 'Lock with a password' }))
+    let dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: PASS } })
+    fireEvent.change(within(dialog).getByLabelText('Repeat the password'), {
+      target: { value: PASS },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Lock with a password' }))
+    await waitFor(() => expect(store.getSnapshot().protection).toBe('password'))
+
+    fireEvent.click(await within(section).findByRole('button', { name: 'Change password' }))
+    dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Current password'), {
+      target: { value: PASS },
+    })
+    fireEvent.change(within(dialog).getByLabelText('New password'), {
+      target: { value: 'blue river lamp' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Repeat the password'), {
+      target: { value: 'blue river lamp' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change password' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(await store.verify(PASS)).toBe(false)
+    expect(await store.verify('blue river lamp')).toBe(true)
+
+    fireEvent.click(within(section).getByRole('button', { name: 'Remove password' }))
+    dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Current password'), {
+      target: { value: 'wrong one!!' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove password' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Wrong password')
+    fireEvent.change(within(dialog).getByLabelText('Current password'), {
+      target: { value: 'blue river lamp' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove password' }))
+    await waitFor(() => expect(store.getSnapshot().protection).toBe('device'))
+    expect(
+      await within(section).findByRole('button', { name: 'Lock with a password' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('migrated "ask on every visit" vault', () => {
+  async function seedV1Ask() {
+    const kdf = newKdf(TEST_ITERATIONS)
+    const key = await deriveKey(PASS, kdf)
+    const blob = { ...(await sealVault(key, kdf, sample(), 1)), v: 1 }
+    localStorage.setItem(VAULT_KEY, JSON.stringify(blob))
+  }
+
+  async function unlock() {
+    fireEvent.change(await screen.findByLabelText('Password'), { target: { value: PASS } })
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock' }))
+    return screen.findByRole('dialog', { name: 'Keep asking for your password?' })
+  }
+
+  it('asks once whether to keep the password', async () => {
+    await seedV1Ask()
+    newStore()
+    renderApp()
+    const dialog = await unlock()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep password' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(localStorage.getItem(PASSWORD_ASKED_KEY)).toBe('done')
+    expect(getVault().getSnapshot().protection).toBe('password')
+  })
+
+  it('"Remove password" makes the next start prompt-free', async () => {
+    await seedV1Ask()
+    newStore()
+    renderApp()
+    const dialog = await unlock()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove password' }))
+    await waitFor(() => expect(getVault().getSnapshot().protection).toBe('device'))
+
+    // A later visit: a fresh store opens without asking.
+    const next = newStore()
+    await next.init()
+    expect(next.getSnapshot()).toMatchObject({ status: 'unlocked', askKeepPassword: false })
   })
 })
 
@@ -261,7 +463,7 @@ describe('adding a project', () => {
   async function signedInToAcme() {
     const store = newStore()
     const [data] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken)
-    await store.create(PASS, 'ask', data)
+    await store.create(data)
     renderApp()
     await avatar()
     return store
@@ -353,7 +555,7 @@ describe('adding a project', () => {
     const store = await signedInToAcme()
     window.location.hash = '#/join?repo=globex/hours'
     fireEvent.click(await screen.findByRole('button', { name: 'I can see it' }))
-    expect(screen.queryByLabelText('Save as a workspace on this device')).toBeNull()
+    expect(screen.queryByLabelText(/Stay signed in on this device/)).toBeNull()
     fireEvent.change(screen.getByLabelText('GitHub token'), { target: { value: GLOBEX } })
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(async () => expect(await currentRepo()).toContain('globex/hours'))
@@ -392,7 +594,7 @@ describe('adding a project', () => {
     const store = await signedInToAcme()
     window.location.hash = '#/setup?step=signIn'
     expect(await screen.findByLabelText('Use your token for acme')).toBeChecked()
-    expect(screen.queryByLabelText('Save as a workspace on this device')).toBeNull()
+    expect(screen.queryByLabelText(/Stay signed in on this device/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(async () => expect(await currentRepo()).toContain('acme/other-data'))
     const data = store.getSnapshot().data!
@@ -406,7 +608,7 @@ describe('replacing a rejected token', () => {
     const store = newStore()
     let [data] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken, 2)
     ;[data] = saveProfile(data, { repo: 'acme/other-data', branch: 'main' }, acmeToken, 1)
-    await store.create(PASS, 'ask', setRejected(data, ACME, true))
+    await store.create(setRejected(data, ACME, true))
     setUsers({ github_pat_new: 'anna' })
     renderApp()
 
@@ -428,7 +630,7 @@ describe('switcher marks', () => {
     const store = newStore()
     let [data] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken, 2)
     ;[data] = saveProfile(data, { repo: 'globex/hours', branch: 'main' }, globexToken, 1)
-    await store.create(PASS, 'ask', setRejected(data, GLOBEX, true))
+    await store.create(setRejected(data, GLOBEX, true))
     renderApp()
     const menu = await openMenu()
     expect(
@@ -464,17 +666,31 @@ describe('switcher marks', () => {
 })
 
 describe('export, import and migration', () => {
-  async function exportedFile(data = sample(), passphrase = PASS) {
+  /** An export made on another device. */
+  async function exportedFile(data = sample(), password = PASS) {
     const other = createVaultStore(
-      { ...browserEnv(), channel: null, storage: memoryStorage() },
+      { ...browserEnv(), channel: null, storage: memoryStorage(), keys: memoryKeys() },
       { iterations: TEST_ITERATIONS },
     )
-    await other.create(passphrase, 'ask', data)
-    const blob = other.exportBlob()!
+    await other.create(data)
+    const blob = await other.exportFile(password)
     other.dispose()
     return new File([JSON.stringify(blob)], 'workaddict-workspaces-2026-10-07.json', {
       type: 'application/json',
     })
+  }
+
+  /** A file exported before the device key: the vault blob itself, sealed with its passphrase. */
+  async function oldExportFile(password = PASS) {
+    const kdf = newKdf(TEST_ITERATIONS)
+    const { format, v, check, iv, data } = await sealVault(
+      await deriveKey(password, kdf),
+      kdf,
+      sample(),
+      1,
+    )
+    const blob = { format, v: Math.min(v, 1), kdf, check, iv, data }
+    return new File([JSON.stringify(blob)], 'old.json', { type: 'application/json' })
   }
 
   function chooseFile(file: File) {
@@ -482,45 +698,56 @@ describe('export, import and migration', () => {
     fireEvent.change(input, { target: { files: [file] } })
   }
 
-  it('imports on a new device and opens the most recent profile', async () => {
+  async function importWith(password: string) {
+    fireEvent.change(await screen.findByLabelText('File password'), {
+      target: { value: password },
+    })
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Import workspaces' }),
+    )
+  }
+
+  it('imports on a new device without a password and opens the most recent profile', async () => {
     newStore()
     const file = await exportedFile()
-    renderApp()
+    renderApp('/login')
     fireEvent.click(await screen.findByRole('button', { name: 'Import workspaces' }))
     chooseFile(file)
-    fireEvent.change(await screen.findByLabelText('Passphrase of the file'), {
-      target: { value: PASS },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    const dialog = screen.getByRole('dialog')
-    fireEvent.click(await within(dialog).findByLabelText(/Stay unlocked on this device/))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Import workspaces' }))
+    await importWith(PASS)
     expect(await currentRepo()).toContain('globex/hours')
-    expect(getVault().getSnapshot().mode).toBe('stay')
+    expect(getVault().getSnapshot()).toMatchObject({ status: 'unlocked', protection: 'device' })
+    expect(screen.queryByRole('radio')).toBeNull()
   })
 
-  it('refuses a wrong file passphrase and leaves the vault unchanged', async () => {
+  it('imports a file exported by an earlier version', async () => {
+    newStore()
+    const file = await oldExportFile()
+    renderApp('/login')
+    fireEvent.click(await screen.findByRole('button', { name: 'Import workspaces' }))
+    chooseFile(file)
+    await importWith(PASS)
+    expect(await currentRepo()).toContain('globex/hours')
+  })
+
+  it('refuses a wrong file password and leaves the vault unchanged', async () => {
     const store = newStore()
     const [local] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken)
-    await store.create(PASS, 'ask', local)
-    const file = await exportedFile(sample(), 'another passphrase')
+    await store.create(local)
+    const file = await exportedFile(sample(), 'another password')
     renderApp('/settings')
     fireEvent.click(await screen.findByRole('button', { name: 'Import workspaces' }))
     chooseFile(file)
-    fireEvent.change(await screen.findByLabelText('Passphrase of the file'), {
-      target: { value: PASS },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong passphrase for this file')
+    await importWith(PASS)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong password for this file')
     const data = store.getSnapshot().data!
     expect(data.profiles.map((p) => p.repo)).toEqual(['acme/time-data'])
     expect(data.tokens.map((t) => t.token)).toEqual([ACME])
   })
 
   it('merges by repository and asks about a different token', async () => {
-    const store = newStore()
-    const [local] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken)
-    await store.create(PASS, 'ask', local)
+    const store = await passwordStore(
+      saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, acmeToken)[0],
+    )
     let [imported] = saveProfile(
       emptyVault(),
       { repo: 'acme/time-data', branch: 'main' },
@@ -530,14 +757,11 @@ describe('export, import and migration', () => {
       },
     )
     ;[imported] = saveProfile(imported, { repo: 'globex/hours', branch: 'main' }, globexToken)
-    const file = await exportedFile(imported, 'file passphrase')
+    const file = await exportedFile(imported, 'file password')
     renderApp('/settings')
     fireEvent.click(await screen.findByRole('button', { name: 'Import workspaces' }))
     chooseFile(file)
-    fireEvent.change(await screen.findByLabelText('Passphrase of the file'), {
-      target: { value: 'file passphrase' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    await importWith('file password')
     expect(
       await screen.findByText('acme/time-data has a different token in the file'),
     ).toBeInTheDocument()
@@ -548,12 +772,13 @@ describe('export, import and migration', () => {
     await waitFor(() => expect(store.getSnapshot().data!.profiles).toHaveLength(2))
     const data = store.getSnapshot().data!
     expect(data.tokens.map((t) => t.token).sort()).toEqual(['github_pat_acme2', GLOBEX])
+    // The vault keeps its own password.
     expect(await store.verify(PASS)).toBe(true)
   })
 
-  it('exports the encrypted vault after the passphrase is re-entered', async () => {
+  it('exports with a file password entered twice', async () => {
     const store = newStore()
-    await store.create(PASS, 'ask', sample())
+    await store.create(sample())
     const created: Blob[] = []
     URL.createObjectURL = (b: Blob) => (created.push(b), 'blob:x')
     URL.revokeObjectURL = () => {}
@@ -561,47 +786,61 @@ describe('export, import and migration', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Export workspaces' }))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent(/useless/)
-    fireEvent.change(within(dialog).getByLabelText('Passphrase'), { target: { value: PASS } })
+    fireEvent.change(within(dialog).getByLabelText('File password'), {
+      target: { value: 'blue river lamp' },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Repeat the password'), {
+      target: { value: 'blue river lam' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Export workspaces' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('do not match')
+    expect(created).toHaveLength(0)
+
+    fireEvent.change(within(dialog).getByLabelText('Repeat the password'), {
+      target: { value: 'blue river lamp' },
+    })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Export workspaces' }))
     await waitFor(() => expect(created).toHaveLength(1))
     const text = await created[0]!.text()
     const blob = JSON.parse(text) as VaultBlob
     expect(blob.rev).toBeUndefined()
+    expect(blob.v).toBe(1)
     expect(text).not.toMatch(/acme|globex|github_pat/)
+    if (blob.kdf.name !== 'PBKDF2') throw new Error('not a password file')
+    const opened = await openVault(await deriveKey('blue river lamp', blob.kdf), blob)
+    expect(opened?.profiles).toHaveLength(2)
   })
 
-  it('migrates a plaintext session and deletes it', async () => {
+  it('moves a plaintext session into a device vault without asking', async () => {
     newStore()
     localStorage.setItem(
       'workaddict.session',
       JSON.stringify({ mode: 'github', token: ACME, repo: 'acme/time-data', branch: 'main' }),
     )
     renderApp()
-    await avatar()
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Protect with a passphrase and enable workspaces' }),
-    )
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.change(within(dialog).getByLabelText('New passphrase'), { target: { value: PASS } })
-    fireEvent.change(within(dialog).getByLabelText('Repeat the passphrase'), {
-      target: { value: PASS },
-    })
-    await act(async () => {
-      fireEvent.click(
-        within(dialog).getByRole('button', {
-          name: 'Protect with a passphrase and enable workspaces',
-        }),
-      )
-    })
+    expect(await currentRepo()).toContain('acme/time-data')
+    expect(screen.queryByRole('dialog')).toBeNull()
     await waitFor(() => expect(localStorage.getItem('workaddict.session')).toBeNull())
+    expect(getVault().getSnapshot()).toMatchObject({ status: 'unlocked', protection: 'device' })
     expect(
       getVault()
         .getSnapshot()
         .data!.profiles.map((p) => p.repo),
     ).toEqual(['acme/time-data'])
-    expect(await currentRepo()).toContain('acme/time-data')
     const menu = await openMenu()
-    expect(within(menu).getByRole('menuitem', { name: 'Lock' })).toBeInTheDocument()
+    expect(within(menu).queryByRole('menuitem', { name: 'Lock' })).toBeNull()
+  })
+
+  it('keeps a plaintext session when the browser cannot store the key', async () => {
+    storeWithoutKeys()
+    localStorage.setItem(
+      'workaddict.session',
+      JSON.stringify({ mode: 'github', token: ACME, repo: 'acme/time-data', branch: 'main' }),
+    )
+    renderApp()
+    expect(await currentRepo()).toContain('acme/time-data')
+    expect(localStorage.getItem('workaddict.session')).toBeTruthy()
+    expect(localStorage.getItem(VAULT_KEY)).toBeNull()
   })
 })
 
@@ -611,5 +850,14 @@ function memoryStorage() {
     get: (k: string) => map.get(k) ?? null,
     set: (k: string, v: string) => void map.set(k, v),
     remove: (k: string) => void map.delete(k),
+  }
+}
+
+function memoryKeys(): VaultEnv['keys'] {
+  let key: CryptoKey | undefined
+  return {
+    get: async () => key,
+    set: async (k) => void (key = k),
+    remove: async () => void (key = undefined),
   }
 }

@@ -87,19 +87,21 @@ const en: HelpContent = {
       {
         heading: 'Saving a workspace',
         blocks: [
-          'When you sign in with “Save as a workspace on this device”, the token is stored in this browser, encrypted with your passphrase.',
+          'Sign in on the sign-in page (“Sign in” at the top of the start page). With “Stay signed in on this device”, the token is saved encrypted in this browser and the app opens your workspace next time without asking.',
           'Without it, you are signed in for this tab only and enter the token again next time.',
+          {
+            note: 'Anyone who uses the same browser profile can open your saved workspaces. On a shared computer, uncheck “Stay signed in” or set a password.',
+          },
         ],
       },
       {
-        heading: 'The passphrase',
+        heading: 'Optional password',
         blocks: [
-          'The passphrase encrypts all saved tokens on this device. It is never sent anywhere.',
+          'Settings → Workspaces → “Lock with a password” makes the app ask for a password on every visit. It is meant for computers that other people use too.',
           {
-            note: 'The passphrase cannot be recovered. If you forget it, reset the workspaces on this device and enter your tokens again. Nothing on GitHub changes.',
+            note: 'The password cannot be recovered. If you forget it, reset the workspaces on this device and enter your tokens again. Nothing on GitHub changes.',
           },
-          'Unlock modes: “Ask for the passphrase on every visit” is the safest. “Stay unlocked on this device” is convenient on your own computer.',
-          '“Lock” in the avatar menu removes the key from all open tabs.',
+          'You can change or remove the password in the same place. “Lock” in the avatar menu (only with a password) closes the workspaces in all open tabs.',
         ],
       },
       {
@@ -112,7 +114,7 @@ const en: HelpContent = {
       {
         heading: 'Moving to another device',
         blocks: [
-          'Settings → Workspaces → “Export workspaces” downloads an encrypted file. Import it on the other device with the same passphrase.',
+          'Settings → Workspaces → “Export workspaces” asks for a file password and downloads an encrypted file. Import it on the other device with that file password.',
         ],
       },
     ],

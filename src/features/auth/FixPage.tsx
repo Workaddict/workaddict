@@ -92,7 +92,7 @@ export function FixPage() {
           ? `/add-project${target ? `?repo=${repoParam}` : ''}`
           : from === 'profile' && target
             ? `/replace-token?repo=${repoParam}`
-            : '/'
+            : '/login'
   // Signed in, "Back" returns to the tracker of the current profile.
   const back = signedIn ? '/' : change
   const backLabel = signedIn ? t('profiles.back') : t('fix.back')
@@ -103,8 +103,8 @@ export function FixPage() {
 
   const retry = async () => {
     if (!attempt) return
-    const { token, repo, save, profileId, reused, newVault } = attempt
-    await submit({ token, repo, save, from, profileId, reused, newVault }, { replace: true })
+    const { token, repo, save, profileId, reused } = attempt
+    await submit({ token, repo, save, from, profileId, reused }, { replace: true })
     setCheckedAt(new Date())
   }
 
