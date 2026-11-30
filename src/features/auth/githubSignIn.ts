@@ -188,7 +188,10 @@ export async function exchangeCode(
     throw new LoginHelperError(`status ${res.status}`)
   }
   if (!res.ok || typeof body.access_token !== 'string' || !body.access_token) {
-    throw new LoginHelperError(typeof body.error === 'string' ? body.error : `status ${res.status}`)
+    const reason = typeof body.error === 'string' ? body.error : `status ${res.status}`
+    // Only the error code (e.g. `bad_verification_code`), never the code or a token.
+    if (import.meta.env.DEV) console.warn(`[github-sign-in] login helper: ${reason}`)
+    throw new LoginHelperError(reason)
   }
   return body.access_token
 }

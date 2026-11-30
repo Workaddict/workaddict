@@ -74,7 +74,8 @@ async function exchange(request: Request, env: Env, origin: string): Promise<Res
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
         client_id: env.CLIENT_ID,
-        client_secret: env.CLIENT_SECRET,
+        // Trimmed: `wrangler secret put` from a pipe can keep a trailing newline.
+        client_secret: env.CLIENT_SECRET.trim(),
         code,
         code_verifier,
         redirect_uri,

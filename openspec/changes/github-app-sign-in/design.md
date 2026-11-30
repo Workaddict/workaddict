@@ -63,6 +63,28 @@ Tests use vitest against the exported `fetch` handler with a stubbed global `fet
 ### D9 Where the token path stays
 The sign-in page has "Sign in with a token instead" (a disclosure that shows today's form). The join flow and add-workspace page have the same link. The setup wizard shows only the app path. Self-hosters can set `GITHUB_APP_CLIENT_ID` empty at build time, which hides the GitHub button and makes the token form primary. In such a build the setup wizard and the join flow keep today's token steps (approval, own token, classic token for personal-account teams), because nobody can install an app; the step ids `install` and `token` therefore coexist in `SETUP_STEPS`. Build-time variables: `VITE_GITHUB_APP_CLIENT_ID`, `VITE_GITHUB_APP_SLUG`, `VITE_LOGIN_HELPER_URL` (unset = the Workaddict defaults).
 
+## Spike results (task 1.4, 2026-11-30)
+
+App permissions: Contents read and write, Metadata read. Token from a real "Sign in with GitHub" (`ghu_…`, exchanged by the deployed helper), user BenediktLehner (org owner).
+
+**(a) Organization repository `Workaddict/time-data`** (app installed with "Only select repositories"):
+
+| Call | Result |
+| --- | --- |
+| `GET /user` | 200 |
+| `GET /repos/Workaddict/time-data` (access and push check) | 200, `permissions.push: true` |
+| `GET /repos/…/collaborators` ("Team members") | 200 |
+| `GET /repos/…/git/trees/main?recursive=1`, `GET /repos/…/contents/tracker.json` (entry read) | 200 |
+| `PUT` + `DELETE /repos/…/contents/…` (write) | 201, 200 |
+| `POST /repos/…/git/trees`, `POST /repos/…/git/commits` (multi-file write path) | 201, 201 |
+| `GET /users/Workaddict` | 200 |
+| `GET /user/installations` | 200 |
+| `GET /orgs/Workaddict/members` | 200 but empty (needs Members permission; not used by the app) |
+
+No extra permission is needed for the existing calls. The owner team helper only links to GitHub pages and makes no API calls.
+
+**(b) Collaborator on another user's personal repository:** pending (repository to be named).
+
 ## Risks / Trade-offs
 
 - [The login helper is compromised or a malicious version is deployed and steals tokens during sign-ins] → No dependencies, deploy only from `main` through a protected environment, Cloudflare account with 2FA, logs without bodies, code reviewed in this repository. Already signed-in sessions are not affected.
