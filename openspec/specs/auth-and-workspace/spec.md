@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change build-time-tracker-mvp. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: Token login
 The system SHALL let a user log in by entering a GitHub Personal Access Token and a data repository identifier in the form `owner/name`, and SHALL validate both before granting access. When the repository cannot be accessed, the system SHALL look up the repository owner with the same token to tell apart a nonexistent owner, an organization-owned repository, the user's own repository, and another user's personal repository. Every sign-in error, on the start page, in the setup wizard, in the join flow, on the "Add workspace" page and when replacing a workspace's token, SHALL redirect to the sign-in fix page (`#/fix`) defined in the `sign-in-recovery` capability instead of showing the diagnosis inside the sign-in form.
 
@@ -50,15 +52,15 @@ The login page SHALL link to a separate token help page (`#/token-help`, availab
 - **THEN** a warning next to the field recommends a fine-grained token and links to the setup steps, and the login button stays enabled
 
 ### Requirement: Session persistence
-The sign-in form SHALL offer "Save as a workspace on this device" (checked by default) in place of "Remember me". When it is checked, the system SHALL save the token and repository in the encrypted workspace vault defined in the `profile-vault` capability. When it is unchecked, the system SHALL store them in `sessionStorage` for this tab only. The system SHALL NOT write tokens to `localStorage` in plaintext. The option SHALL state that the token is then saved on this device, encrypted with the user's passphrase, and that the option is meant for personal devices.
+The sign-in form SHALL offer "Stay signed in on this device" (checked by default). When it is checked, the system SHALL save the token and repository in the encrypted workspace vault defined in the `profile-vault` capability, after the check succeeds. When it is unchecked, the system SHALL store them in `sessionStorage` for this tab only. The system SHALL NOT write tokens to `localStorage` in plaintext. The option SHALL carry one short note that it is not meant for shared computers.
 
 #### Scenario: Saved workspace
-- **WHEN** a user who signed in with "Save as a workspace on this device" reopens the app in a new browser session
-- **THEN** the system opens the workspace without asking for the token, after the passphrase when the unlock mode is "Ask on every visit"
+- **WHEN** a user who signed in with "Stay signed in on this device" reopens the app in a new browser session
+- **THEN** the system opens the workspace without asking for the token, and asks for the password only when the user has set one
 
 #### Scenario: Tab-only session
-- **WHEN** a user who signed in without "Save as a workspace on this device" closes the tab and reopens the app
-- **THEN** the system shows the sign-in page, or the unlock screen when a vault exists
+- **WHEN** a user who signed in without "Stay signed in on this device" closes the tab and reopens the app
+- **THEN** the system shows the start page, or the unlock screen when a vault with a password exists
 
 #### Scenario: Stored token revoked
 - **WHEN** the app opens a saved workspace whose token GitHub now rejects, or GitHub rejects it during use
@@ -70,18 +72,18 @@ The sign-in form SHALL offer "Save as a workspace on this device" (checked by de
 
 #### Scenario: Shared-device notice
 - **WHEN** the user views the sign-in form
-- **THEN** the "Save as a workspace on this device" option shows a note that the token will be saved on this device, encrypted, and should only be used on personal devices
+- **THEN** the "Stay signed in on this device" option shows one short note that it is not meant for shared computers, and no mention of a password or encryption
 
 ### Requirement: Logout
-The system SHALL replace the single logout action with: "Lock" (defined in `profile-vault`) for workspace sessions, "Sign out" for tab-only sessions, which removes the tab's token and clears cached data belonging to the session, "Remove this workspace", and "Forget all workspaces on this device" in Settings. "Forget all workspaces on this device" SHALL, after confirmation, remove the vault, the stored key, any plaintext session, the tab session and all cached repository data, and SHALL show the sign-in page in every open tab.
+The system SHALL replace the single logout action with: "Lock" (defined in `profile-vault`, only for a vault with a password), "Sign out" for tab-only sessions, which removes the tab's token and clears cached data belonging to the session, "Remove this workspace", and "Forget all workspaces on this device" in Settings. "Forget all workspaces on this device" SHALL, after confirmation, remove the vault, the stored key, any plaintext session, the tab session and all cached repository data, and SHALL show the start page in every open tab.
 
 #### Scenario: Tab-only sign out
 - **WHEN** a user in a tab-only session clicks "Sign out"
-- **THEN** the system removes the tab's credentials and cached data and shows the sign-in page
+- **THEN** the system removes the tab's credentials and cached data and shows the start page
 
 #### Scenario: Forget all
 - **WHEN** the user confirms "Forget all workspaces on this device"
-- **THEN** no token remains in `localStorage`, `sessionStorage` or IndexedDB, the blob cache is empty, and every open tab shows the sign-in page
+- **THEN** no token remains in `localStorage`, `sessionStorage` or IndexedDB, the blob cache is empty, and every open tab shows the start page
 
 ### Requirement: Data repository initialization
 The system SHALL initialize an empty data repository by creating `tracker.json` (with `schemaVersion`) and an empty `workspace.json` when they are absent. The new `workspace.json` SHALL contain `timeZone` set to the zone the browser reports, unless the browser reports UTC, in which case `timeZone` SHALL be omitted.
@@ -113,3 +115,36 @@ The system SHALL list team members as the collaborators of the data repository, 
 - **WHEN** the collaborator request is denied
 - **THEN** the system derives members from the logins under `entries/` and `timers/` and in `roles.json`, includes the current user, and determines only the current user's owner status (from the repository permission)
 
+### Requirement: Sign-in page
+The logged-out app SHALL provide a sign-in page at `#/login` that shows only the sign-in form in one centered card, with the page header (logo, language switch, theme toggle) and a link back to the start page. Session-expired and offline banners SHALL appear in the card. Sign-in errors SHALL go to the fix page, whose "Change token or repository" returns to `#/login` with the values filled in.
+
+#### Scenario: Open the sign-in page
+- **WHEN** a logged-out visitor opens `#/login` on a 1280 px wide screen
+- **THEN** the sign-in card is centered, fully visible without scrolling, and no landing content is shown
+
+#### Scenario: Card contents
+- **WHEN** a visitor without a vault opens `#/login`
+- **THEN** the card shows, in this order, a heading, the repository field, the token field with a link to the token help, "Stay signed in on this device", the submit button, a link to the setup wizard and "Import workspaces"
+
+#### Scenario: Back from the fix page
+- **WHEN** a sign-in from `#/login` fails and the user clicks "Change token or repository" on the fix page
+- **THEN** `#/login` opens with the repository and token filled in
+
+#### Scenario: Session expired
+- **WHEN** GitHub rejects the token of a tab-only session
+- **THEN** the app opens `#/login` with the "session expired" banner inside the card
+
+#### Scenario: Signed-in user opens the sign-in page
+- **WHEN** a signed-in user opens `#/login`
+- **THEN** the app shows their workspace instead
+
+### Requirement: Sign-in form layout
+The sign-in form SHALL NOT show any field as a greyed-out read-only box during sign-in. Each option SHALL carry at most one short hint. Radio and checkbox groups SHALL use the app's own styling, not the browser's default frame. While the check runs, the submit button SHALL say what is happening ("Checking…") and SHALL be disabled.
+
+#### Scenario: Submitting
+- **WHEN** the user submits the sign-in form
+- **THEN** the fields stay visually unchanged, the button reads "Checking…" and is disabled until the check ends
+
+#### Scenario: Dark theme
+- **WHEN** the user views the sign-in form in the dark theme
+- **THEN** no field or group shows a light grey background or a default browser border

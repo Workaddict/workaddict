@@ -50,7 +50,7 @@
 ## 9. Integration checks
 
 - [x] 9.1 `npm test`, `npm run lint` and `npm run build` pass
-- [ ] 9.2 Manual run in the dev server: fresh sign-in to the tracker without a password prompt; set, change and remove a password; export and then import into a cleared browser; migrate a v1 `ask` vault and a v1 `stay` vault seeded from the old version
+- [x] 9.2 Manual run in the dev server: fresh sign-in to the tracker without a password prompt; set, change and remove a password; export and then import into a cleared browser; migrate a v1 `ask` vault and a v1 `stay` vault seeded from the old version
 - [x] 9.3 `openspec validate simplify-sign-in --strict` passes
 
 ## Workflow follow-up
