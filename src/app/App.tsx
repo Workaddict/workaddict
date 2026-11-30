@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Spinner } from '../components/bits'
 import { useAuth } from '../features/auth/AuthContext'
 import { FixPage } from '../features/auth/FixPage'
+import { GitHubSignInPage } from '../features/auth/GitHubSignInPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { SignInPage } from '../features/auth/SignInPage'
 import { ApprovePage } from '../features/onboarding/ApprovePage'
@@ -54,6 +55,7 @@ export function App() {
             <Route path="add-project" element={<AddProjectPage />} />
             <Route path="replace-token" element={<ReplaceTokenPage />} />
             <Route path="login" element={<SignInPage />} />
+            <Route path="github" element={<GitHubSignInPage />} />
             <Route path="*" element={<LoginPage />} />
           </Routes>
         ) : (
@@ -67,6 +69,8 @@ export function App() {
             <Route path="join" element={<JoinPage />} />
             <Route path="replace-token" element={<ReplaceTokenPage />} />
             <Route path="fix" element={<FixPage />} />
+            {/* Finishes "Sign in with GitHub" for another workspace or a new token. */}
+            <Route path="github" element={<GitHubSignInPage />} />
             {/* The public start page, for signed-in users; it has no app chrome. */}
             <Route path="start" element={<StartPage />} />
             <Route

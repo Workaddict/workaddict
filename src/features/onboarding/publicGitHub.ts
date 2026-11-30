@@ -49,6 +49,23 @@ export function lookupAccount(name: string): Promise<AccountKind> {
   })
 }
 
+/**
+ * The numeric id of a GitHub account, for the app installation link (`target_id`); null when it
+ * cannot be found.
+ */
+export function lookupAccountId(name: string): Promise<number | null> {
+  return cached(`id:${name.toLowerCase()}`, async () => {
+    const res = await get(`/users/${seg(name)}`)
+    if (!res?.ok) return null
+    try {
+      const body = (await res.json()) as { id?: unknown }
+      return typeof body.id === 'number' && Number.isSafeInteger(body.id) ? body.id : null
+    } catch {
+      return null
+    }
+  })
+}
+
 /** Whether a public repository with this name already exists. */
 export function lookupRepo(owner: string, repo: string): Promise<RepoKind> {
   return cached(`repo:${owner.toLowerCase()}/${repo.toLowerCase()}`, async () => {

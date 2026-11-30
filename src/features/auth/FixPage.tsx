@@ -4,16 +4,18 @@ import { CopyText } from '../../components/CopyText'
 import { Icon } from '../../components/Icon'
 import { SiteFooter } from '../../components/SiteFooter'
 import { useI18n } from '../../i18n'
+import { useAppInstallLink } from '../onboarding/appInstall'
 import { ownerPageLink } from '../onboarding/githubLinks'
-import { ownerMessage } from '../onboarding/messages'
+import { appOwnerMessage, ownerMessage } from '../onboarding/messages'
 import { joinTarget } from '../onboarding/names'
 import { GitHubLink, TokenChecklist } from '../onboarding/parts'
 import { fixSteps, needsOwner, parseLoginError, setupStepFor } from './fixSteps'
 import { useAuth } from './AuthContext'
+import { GitHubSignInButton } from './GitHubSignInPage'
 import { PublicHeader } from './PublicHeader'
 import { tokenKind } from './session'
 import { signInAttempt, type SignInFrom } from './signInAttempt'
-import { useSignIn } from './useSignIn'
+import { tokenPathFor, useSignIn } from './useSignIn'
 
 function parseFrom(value: string | null): SignInFrom {
   return value === 'setup' || value === 'join' || value === 'add' || value === 'profile'
@@ -54,32 +56,47 @@ export function FixPage() {
     owner: target?.owner ?? '…',
     time: resetTime ?? '…',
   })
+  const member = attempt?.failure.user?.login
+  const ownAccount = !!member && member.toLowerCase() === target?.owner.toLowerCase()
+  const installHref = useAppInstallLink(error === 'appNotInstalled' ? target?.owner : undefined)
   const steps = fixSteps(t, error, {
     owner: target?.owner,
     repo: target?.repo,
     token: kind,
     time: resetTime,
+    ownAccount,
+    installHref,
   })
 
-  const member = attempt?.failure.user?.login
+  const viaApp = error === 'appNotInstalled' || kind === 'app'
+  const ownerLink = target
+    ? ownerPageLink(target.owner, target.repo, {
+        member,
+        kind:
+          params.get('kind') === 'user' || error === 'personalRepoNotAccessible'
+            ? 'user'
+            : undefined,
+        ...(viaApp ? { via: 'app' as const } : {}),
+      })
+    : ''
   const forOwner =
-    target && needsOwner(error, kind)
-      ? ownerMessage(t, {
+    target && needsOwner(error, kind, ownAccount)
+      ? (error === 'appNotInstalled' ? appOwnerMessage : ownerMessage)(t, {
           owner: target.owner,
           repo: target.repo,
           memberLogin: member,
-          link: ownerPageLink(target.owner, target.repo, {
-            member,
-            kind:
-              params.get('kind') === 'user' || error === 'personalRepoNotAccessible'
-                ? 'user'
-                : undefined,
-          }),
+          link: ownerLink,
         })
       : null
+  // A GitHub sign-in starts again with the same flow and repository.
+  const githubContext = {
+    from,
+    ...(target ? { repoHint: `${target.owner}/${target.repo}` } : {}),
+    ...(attempt?.profileId ? { profileId: attempt.profileId } : {}),
+  }
 
   // From the setup wizard, go back to the step that most likely needs to be redone.
-  const setupStep = from === 'setup' ? setupStepFor(error) : null
+  const setupStep = from === 'setup' ? setupStepFor(error, kind) : null
   const repoParam = target ? `${target.owner}/${target.repo}` : ''
   const change =
     from === 'setup'
@@ -139,6 +156,13 @@ export function FixPage() {
                 {step.tokenChecklist && (
                   <TokenChecklist owner={target?.owner} repo={target ? full : undefined} />
                 )}
+                {step.githubSignIn && (
+                  <GitHubSignInButton
+                    context={githubContext}
+                    label={t('github.signInAgain')}
+                    className="btn btn-primary"
+                  />
+                )}
               </div>
             </li>
           ))}
@@ -154,13 +178,24 @@ export function FixPage() {
         {forOwner && target && (
           <section className="card help-section">
             <h2>{t('fix.ownerTitle')}</h2>
-            <p>{t('fix.ownerText', { owner: target.owner })}</p>
+            <p>{t(viaApp ? 'fix.ownerTextApp' : 'fix.ownerText', { owner: target.owner })}</p>
             <CopyText text={forOwner} label={t('fix.copyOwner')} />
           </section>
         )}
 
         <div className="row fix-actions">
-          {attempt ? (
+          {error === 'loginFailed' ? (
+            <>
+              <GitHubSignInButton context={githubContext} label={t('fix.retry')} />
+              <Link
+                to={tokenPathFor(from, target ? repoParam : undefined)}
+                state={{ tokenForm: true }}
+                className="btn btn-lg"
+              >
+                {t('github.tokenInstead')}
+              </Link>
+            </>
+          ) : attempt ? (
             <>
               <button
                 type="button"
@@ -171,9 +206,15 @@ export function FixPage() {
                 <Icon name="github" size={18} />
                 {busy ? t('login.checking') : t('fix.retry')}
               </button>
-              <Link to={change} state={{ resume: true }} className="btn btn-lg">
-                {t('fix.change')}
-              </Link>
+              {kind === 'app' ? (
+                <Link to="/github" className="btn btn-lg">
+                  {t('github.pickAnother')}
+                </Link>
+              ) : (
+                <Link to={change} state={{ resume: true }} className="btn btn-lg">
+                  {t('fix.change')}
+                </Link>
+              )}
             </>
           ) : from === 'profile' && target ? (
             <Link to={change} className="btn btn-primary btn-lg">

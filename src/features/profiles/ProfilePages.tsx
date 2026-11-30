@@ -1,12 +1,15 @@
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { SiteFooter } from '../../components/SiteFooter'
+import { githubAppEnabled } from '../../config/github'
 import { useI18n } from '../../i18n'
+import { AppRepoList, GitHubSignInButton } from '../auth/GitHubSignInPage'
 import { PublicHeader } from '../auth/PublicHeader'
+import { signInAttempt } from '../auth/signInAttempt'
 import { SignInForm } from '../auth/SignInForm'
 import { joinPathFor } from '../onboarding/names'
-import { profileForRepo } from './vault'
+import { appToken, profileForRepo, tokenOf } from './vault'
 import { UnlockForm } from './VaultForms'
 import { useVault } from './vaultStore'
 
@@ -55,12 +58,25 @@ const PATH_LABEL = {
 export function AddProjectPage({ notice }: { notice?: 'invalidInvite' }) {
   const { t } = useI18n()
   const [params] = useSearchParams()
+  const location = useLocation()
+  const nav = (location.state as { tokenForm?: boolean; github?: 'denied' } | null) ?? {}
   const [path, setPath] = useState<AddPath>('existing')
+  const { status, data } = useVault()
+  const app = githubAppEnabled()
+  const stored = status === 'unlocked' && data ? appToken(data) : undefined
+  const [tokenChoice, setTokenChoice] = useState(() => signInAttempt.get()?.from === 'add')
+  const useToken = !app || tokenChoice || nav.tokenForm === true
+  const repoHint = params.get('repo') ?? ''
   return (
     <TaskPage title={t('profiles.addTitle')} intro={t('profiles.addIntro')}>
       {notice === 'invalidInvite' && (
         <div className="banner banner-warning" role="note">
           {t('onboarding.join.invalid')}
+        </div>
+      )}
+      {nav.github === 'denied' && (
+        <div className="banner banner-info" role="status">
+          {t('github.denied')}
         </div>
       )}
       <div className="ob-modes" role="radiogroup" aria-label={t('profiles.addPath')}>
@@ -84,11 +100,25 @@ export function AddProjectPage({ notice }: { notice?: 'invalidInvite' }) {
           </label>
         ))}
       </div>
-      {path === 'existing' ? (
+      {path === 'existing' && !useToken ? (
+        <>
+          {stored ? (
+            <AppRepoList token={stored.token} preselect={repoHint || undefined} />
+          ) : (
+            <div className="card task-card stack">
+              <p>{t('github.addText')}</p>
+              <GitHubSignInButton context={{ from: 'add', ...(repoHint ? { repoHint } : {}) }} />
+            </div>
+          )}
+          <button type="button" className="link-btn" onClick={() => setTokenChoice(true)}>
+            {t('github.tokenInstead')}
+          </button>
+        </>
+      ) : path === 'existing' ? (
         <SignInForm
           from="add"
           className="card task-card"
-          initialRepo={params.get('repo') ?? ''}
+          initialRepo={repoHint}
           submitLabel={t('profiles.addSubmit')}
         />
       ) : path === 'new' ? (
@@ -163,6 +193,8 @@ export function ReplaceTokenPage() {
   const { status, data, vault } = useVault()
   const repo = (params.get('repo') ?? '').trim()
   const profile = data ? profileForRepo(data, repo) : undefined
+  const viaApp = githubAppEnabled() && !!data && !!profile && tokenOf(data, profile)?.kind === 'app'
+  const [useToken, setUseToken] = useState(() => signInAttempt.get()?.from === 'profile')
 
   return (
     <TaskPage title={t('profiles.replaceTitle', { repo: profile?.label ?? repo })}>
@@ -170,6 +202,17 @@ export function ReplaceTokenPage() {
         <div className="card task-card">
           <p>{t('profiles.unlockToSave')}</p>
           <UnlockForm onUnlock={(p) => vault.unlock(p)} />
+        </div>
+      ) : profile && viaApp && !useToken ? (
+        <div className="card task-card stack">
+          <p>{t('github.replaceText')}</p>
+          <GitHubSignInButton
+            context={{ from: 'profile', profileId: profile.id, repoHint: profile.repo }}
+            label={t('github.signInAgain')}
+          />
+          <button type="button" className="link-btn" onClick={() => setUseToken(true)}>
+            {t('github.tokenInstead')}
+          </button>
         </div>
       ) : profile ? (
         <SignInForm

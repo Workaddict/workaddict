@@ -20,6 +20,7 @@ import { setTheme, useThemePref, type ThemePref } from '../../theme'
 import { setTimeFormat, useTimeFormat } from '../../timeFormat'
 import { useSessionData } from '../auth/AuthContext'
 import { tokenKind } from '../auth/session'
+import { githubLinks } from '../onboarding/githubLinks'
 import { useAccess } from '../data/hooks'
 import { useErrorToast } from '../data/useErrorText'
 import { TeamHelper } from '../onboarding/TeamHelper'
@@ -96,6 +97,14 @@ export default function SettingsPage() {
                   <> {t('settings.classicTokenRepo')}</>
                 )}
               </div>
+            </div>
+          )}
+          {session.mode === 'github' && tokenKind(session.token) === 'app' && (
+            <div className="settings-row">
+              <span>{t('settings.githubApp')}</span>
+              <a href={githubLinks.authorizedApps()} target="_blank" rel="noreferrer">
+                {t('settings.githubAppLink')} ↗
+              </a>
             </div>
           )}
           <div className="settings-row">

@@ -248,9 +248,17 @@ describe('setup state', () => {
   })
 
   it('counts only the steps of the chosen mode', () => {
-    expect(stepsFor('solo')).toEqual(['repo', 'token'])
-    expect(stepsFor('team')).toEqual(SETUP_STEPS.filter((s) => s !== 'collaborators'))
-    expect(stepsFor('personal-team')).toEqual(['repo', 'collaborators', 'token', 'share'])
+    expect(stepsFor('solo', false)).toEqual(['repo', 'token'])
+    expect(stepsFor('team', false)).toEqual(
+      SETUP_STEPS.filter((s) => s !== 'collaborators' && s !== 'install'),
+    )
+    expect(stepsFor('personal-team', false)).toEqual(['repo', 'collaborators', 'token', 'share'])
+  })
+
+  it('replaces the token steps with the app installation when the app exists', () => {
+    expect(stepsFor('solo', true)).toEqual(['repo', 'install'])
+    expect(stepsFor('team', true)).toEqual(['org', 'repo', 'base', 'install', 'invite', 'share'])
+    expect(stepsFor('personal-team', true)).toEqual(['repo', 'collaborators', 'install', 'share'])
   })
 
   it('works when storage throws', () => {

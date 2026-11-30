@@ -3,10 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CopyText } from '../../components/CopyText'
 import { Icon } from '../../components/Icon'
 import { SiteFooter } from '../../components/SiteFooter'
+import { githubAppEnabled } from '../../config/github'
 import { useI18n } from '../../i18n'
 import { useAuth } from '../auth/AuthContext'
+import { GitHubSignInButton } from '../auth/GitHubSignInPage'
 import { PublicHeader } from '../auth/PublicHeader'
 import { SignInForm } from '../auth/SignInForm'
+import { useAppInstallLink } from './appInstall'
 import { DEFAULT_REPO_NAME, ghCommands, githubLinks, inviteLink } from './githubLinks'
 import { inviteMessage } from './messages'
 import { isLogin, isRepoName, parseUsernames } from './names'
@@ -39,6 +42,13 @@ const MODE_LABEL = {
   solo: ['onboarding.setup.modeSolo', 'onboarding.setup.modeSoloHint'],
   team: ['onboarding.setup.modeTeam', 'onboarding.setup.modeTeamHint'],
   'personal-team': ['onboarding.setup.modePersonalTeam', 'onboarding.setup.modePersonalTeamHint'],
+} as const
+
+/** The hints with the Workaddict app: no tokens, fewer steps. */
+const MODE_HINT_APP = {
+  solo: 'onboarding.setup.modeSoloHintApp',
+  team: 'onboarding.setup.modeTeamHintApp',
+  'personal-team': 'onboarding.setup.modePersonalTeamHintApp',
 } as const
 
 function isScreenId(value: string | null): value is ScreenId {
@@ -102,7 +112,10 @@ export function SetupPage() {
   const names = { org, repo }
   const fullRepo = `${org}/${repo}`
 
-  const steps = stepsFor(mode ?? 'team')
+  const app = githubAppEnabled()
+  const installHref = useAppInstallLink(ready ? org : undefined)
+
+  const steps = stepsFor(mode ?? 'team', app)
   const isDone = (s: SetupStep) => state.done.includes(s)
   const firstOpen: ScreenId = steps.find((s) => !state.done.includes(s)) ?? 'signIn'
   const screens: ScreenId[] = mode === null ? ['who'] : ['who', 'account', ...steps, 'signIn']
@@ -294,7 +307,7 @@ export function SetupPage() {
               </span>
               <span className="ob-mode-text">
                 <strong>{t(MODE_LABEL[m][0])}</strong>
-                <span className="muted small">{t(MODE_LABEL[m][1])}</span>
+                <span className="muted small">{t(app ? MODE_HINT_APP[m] : MODE_LABEL[m][1])}</span>
               </span>
             </label>
           ))}
@@ -302,7 +315,7 @@ export function SetupPage() {
         {mode === null || solo ? (
           <p className="muted small">{t('onboarding.setup.modeLater')}</p>
         ) : (
-          <TeamPathComparison />
+          <TeamPathComparison app={app} />
         )}
       </>
     ),
@@ -533,6 +546,25 @@ export function SetupPage() {
           </GitHubLink>
         </>,
       ),
+    install: () =>
+      stepBody(
+        'install',
+        <>
+          <p>
+            {t(
+              solo
+                ? 'onboarding.setup.installTextSolo'
+                : personal
+                  ? 'onboarding.setup.installTextPersonal'
+                  : 'onboarding.setup.installText',
+              names,
+            )}
+          </p>
+          <GitHubLink href={installHref} menu={t('onboarding.menu.appInstall')} primary>
+            {t('onboarding.setup.installLink')}
+          </GitHubLink>
+        </>,
+      ),
     token: () =>
       stepBody(
         'token',
@@ -553,21 +585,30 @@ export function SetupPage() {
       stepBody(
         'share',
         <>
-          <p>{t(personal ? 'onboarding.setup.personalShareText' : 'onboarding.setup.shareText')}</p>
+          <p>
+            {t(
+              app
+                ? 'onboarding.setup.shareTextApp'
+                : personal
+                  ? 'onboarding.setup.personalShareText'
+                  : 'onboarding.setup.shareText',
+            )}
+          </p>
           <CopyText text={link} label={t('onboarding.setup.copyLink')} visible />
           <CopyText
             text={inviteMessage(t, {
               link,
               org,
               repo,
-              approvalRequired: team && state.approval === 'on',
+              approvalRequired: !app && team && state.approval === 'on',
               kind: personal ? 'user' : undefined,
+              app,
             })}
             label={t('onboarding.setup.copyMessage')}
             visible
             multiline
           />
-          {team && state.approval === 'on' && (
+          {!app && team && state.approval === 'on' && (
             <div className="banner banner-info stack" style={{ gap: 6 }}>
               <span>{t('onboarding.setup.shareApproval')}</span>
               <GitHubLink
@@ -582,8 +623,17 @@ export function SetupPage() {
       ),
     signIn: () => (
       <div className="ob-step-body">
-        <p>{t('onboarding.setup.signInText')}</p>
-        <SignInForm key={fullRepo} from="setup" initialRepo={fullRepo} />
+        {app ? (
+          <>
+            <p>{t('onboarding.setup.signInTextApp', names)}</p>
+            <GitHubSignInButton context={{ from: 'setup', repoHint: fullRepo }} />
+          </>
+        ) : (
+          <>
+            <p>{t('onboarding.setup.signInText')}</p>
+            <SignInForm key={fullRepo} from="setup" initialRepo={fullRepo} />
+          </>
+        )}
         {solo && <p className="muted small">{t('onboarding.setup.soloLater')}</p>}
       </div>
     ),
@@ -692,8 +742,11 @@ export function SetupPage() {
   )
 }
 
-/** Honest pros and cons of the two team paths, shown when either is selected. */
-function TeamPathComparison() {
+/**
+ * Honest pros and cons of the two team paths, shown when either is selected. With the Workaddict
+ * app nobody creates a token on either path.
+ */
+function TeamPathComparison({ app }: { app: boolean }) {
   const { t } = useI18n()
   const column = (title: string, pros: string[], cons: string[], recommended = false) => (
     <div className={`ob-compare-col${recommended ? ' is-recommended' : ''}`}>
@@ -727,16 +780,28 @@ function TeamPathComparison() {
       <div className="ob-compare-cols">
         {column(
           t('onboarding.setup.compareOrg'),
-          [t('onboarding.setup.compareOrgPro1'), t('onboarding.setup.compareOrgPro2')],
-          [t('onboarding.setup.compareOrgCon1'), t('onboarding.setup.compareOrgCon2')],
+          [
+            t(app ? 'onboarding.setup.compareOrgPro1App' : 'onboarding.setup.compareOrgPro1'),
+            t('onboarding.setup.compareOrgPro2'),
+          ],
+          [
+            t('onboarding.setup.compareOrgCon1'),
+            t(app ? 'onboarding.setup.compareOrgCon2App' : 'onboarding.setup.compareOrgCon2'),
+          ],
           true,
         )}
         {column(
           t('onboarding.setup.comparePersonal'),
           [t('onboarding.setup.comparePersonalPro1'), t('onboarding.setup.comparePersonalPro2')],
-          [t('onboarding.setup.comparePersonalCon1'), t('onboarding.setup.comparePersonalCon2')],
+          app
+            ? [t('onboarding.setup.comparePersonalCon1App')]
+            : [
+                t('onboarding.setup.comparePersonalCon1'),
+                t('onboarding.setup.comparePersonalCon2'),
+              ],
         )}
       </div>
+      {app && <p className="small">{t('onboarding.setup.compareNoToken')}</p>}
       <p className="muted small">{t('onboarding.setup.compareBoth')}</p>
     </div>
   )

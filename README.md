@@ -17,7 +17,7 @@
 
 A private, free and simple time tracker for small teams, as an alternative to Clockify.
 
-- **No server, no cost.** The app is a static website hosted on GitHub Pages.
+- **No server, no cost.** The app is a static website hosted on GitHub Pages. "Sign in with GitHub" uses one tiny open-source [login helper](login-helper/) that only trades the sign-in code for a token and stores nothing.
 - **Your data stays in your own repository.** Every entry, project and tag is stored as a JSON file in a **private GitHub repository** (the "data repo") that you control. The app reads and writes it straight from your browser through the GitHub API.
 - **Features:** a live timer that syncs across devices, manual entries (including overnight ones), projects and tags, statistics with charts, and exports to PDF, Excel (.xlsx), OpenDocument (.ods) and CSV from one Export menu, plus a full JSON backup. Optional AI integration (beta): your own AI assistant (Claude Code and other MCP clients) can set up projects and log your day for you, and AI agents in your browser can log time in the open app without clicking. Team roles (worker, editor, team leader), a live "Team now" view for editors and team leaders, and entries you can edit by clicking a field. Built-in help pages, a guided tour and an Expert mode for fewer hints. English and German UI (switchable on the login page), light and dark themes with a one-click toggle, works on mobile.
 - **Full history.** Each change is a git commit with a readable message (`entry: add 2h "Fix login" (alice)`), so the data repo doubles as an audit log that you can revert.
@@ -51,9 +51,12 @@ Browser (this app, GitHub Pages)  ──GitHub REST API──►  private data r
 
 Open the app (for example [workaddict.me](https://workaddict.me)) and click **Set up a team**. The wizard first asks who the setup is for:
 
-- **Just me:** no organization needed. A fine-grained token reaches a private repository in your own account, so it is three steps: create the repo, create the token, sign in. If other people join later, move the repository into a free organization and run the wizard again as a team — a repository in a personal account cannot be shared with fine-grained tokens.
-- **A team:** enter your organization name once; every step then opens the right GitHub page: organization, private data repo, base permission, token approval, invitations (optionally as ready-made `gh` commands) and your own token. At the end you get an **invite link** and a message for your team. Later you find both under **Settings → Invite members**.
-- **Member:** open the **invite link** from your team owner. It walks you through accepting the invitation, checking your access, creating the token and signing in, in the right order.
+- **Just me:** no organization needed. Create a private repository in your own account, install the [Workaddict GitHub App](https://github.com/apps/workaddict) for it, and **Sign in with GitHub**. No token needed.
+- **A team with an organization:** enter your organization name once; every step then opens the right GitHub page: organization, private data repo, base permission, **installing the Workaddict app** (only for the data repo), invitations (optionally as ready-made `gh` commands). At the end you get an **invite link** and a message for your team. Later you find both under **Settings → Invite members**.
+- **A team on my account:** the data repo stays in your personal account; you add members as collaborators and install the app for the repo. Nobody needs a token on either team path.
+- **Member:** open the **invite link** from your team owner. It walks you through accepting the invitation, checking your access and signing in with GitHub; your data repo is then already selected.
+
+**Sign in with GitHub** is the default everywhere: you authorize the Workaddict app on GitHub and pick your data repo from a list instead of typing it. The app's token reaches only repositories where the app is installed and you have access, and it does not expire (revoke it under GitHub → Settings → Applications; Workaddict's Settings links there). **Personal access tokens still work**: "Sign in with a token instead" on the sign-in page, in the join flow and under **+ Add workspace** shows the token form described below. Use it for the AI assistant server, for a self-hosted copy without the app, or if you prefer not to use the login helper. Builds without the app keep the token steps in the wizard.
 - **Sign-in fails?** The app looks up what's wrong, lists the most likely causes with links, and gives you a ready-made message for the owner.
 
 The sections below describe the same setup by hand and are the reference for special cases.
@@ -195,11 +198,17 @@ Pull requests to `main` are checked by [`.github/workflows/ci.yml`](.github/work
 
 The build uses a relative base path and hash routing (`#/stats`), so it works under any repo name and page reloads never 404.
 
+**Self-hosting without the GitHub App.** "Sign in with GitHub" needs a GitHub App whose callback URL is your site, and the [login helper](login-helper/) with that app's client secret. Without them, build with an empty client ID: `VITE_GITHUB_APP_CLIENT_ID= npm run build`. The sign-in page then shows only the token form, the setup wizard keeps its token steps, and the app never contacts the login helper (the Content Security Policy does not even allow it). To run your own app instead, register a GitHub App as described in [`login-helper/README.md`](login-helper/README.md), deploy the helper, and set `VITE_GITHUB_APP_CLIENT_ID`, `VITE_GITHUB_APP_SLUG` and `VITE_LOGIN_HELPER_URL` at build time.
+
 > **Deploying your own copy?** `index.html` (canonical and `og:` URLs), the static search pages (`clockify-alternative/`, `import-from-clockify/` and their German versions under `de/`: canonical, `hreflang` and `og:` URLs), `public/robots.txt` and `public/sitemap.xml` point to `https://workaddict.me`. Change them to your own URL, or search engines will treat your copy as a duplicate of the official site. Links between the pages and the app are relative and work on any path.
 >
 > The import guides quote the app's labels (checked by `src/app/seoPages.test.ts`). Update them, and retake their screenshots, when the Clockify import wizard changes.
 
 ### 4. Sign in
+
+**With GitHub (default):** open the app, click **Sign in with GitHub**, authorize the Workaddict app, and choose your data repo from the list. If the list is empty, the app is not installed for your repo yet: install it on your own account, or send the owner the ready-made message.
+
+**With a token:** click **Sign in with a token instead**, then:
 
 1. Open the Pages URL.
 2. **Token:** paste your token.

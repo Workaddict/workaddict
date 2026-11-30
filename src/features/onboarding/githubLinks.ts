@@ -4,6 +4,8 @@
  * together with a menu path (i18n `onboarding.menu.*`) in case GitHub moves a page anyway.
  */
 
+import { githubApp } from '../../config/github'
+
 const GH = 'https://github.com'
 const seg = encodeURIComponent
 
@@ -40,6 +42,18 @@ export const githubLinks = {
       description: 'Time tracking with Workaddict',
     })}`,
   classicToken: () => `${GH}/settings/tokens/new?scopes=repo&description=Workaddict`,
+  /** The Workaddict GitHub App's public page. */
+  app: () => `${GH}/apps/${seg(githubApp.slug)}`,
+  /**
+   * Installing the Workaddict app (design D4). With the account's numeric id, GitHub opens the
+   * permissions page for that account directly; without it, the account picker.
+   */
+  appInstall: (targetId?: number) =>
+    targetId
+      ? `${GH}/apps/${seg(githubApp.slug)}/installations/new/permissions?target_id=${targetId}`
+      : `${GH}/apps/${seg(githubApp.slug)}/installations/new`,
+  /** Where users see and revoke the apps they authorized. */
+  authorizedApps: () => `${GH}/settings/apps/authorizations`,
 }
 
 /** A link to a page of this app (hash route), based on the current page URL. */
@@ -63,17 +77,19 @@ export function inviteLink(
 
 /**
  * The owner page a member sends to the repository owner when they can't sign in. `kind: 'user'`
- * marks a repository in a personal account, which has collaborators instead of org members.
+ * marks a repository in a personal account, which has collaborators instead of org members;
+ * `via: 'app'` asks the owner to install the Workaddict app instead of approving a token.
  */
 export function ownerPageLink(
   owner: string,
   repo: string,
-  opts: { member?: string; kind?: 'user' } = {},
+  opts: { member?: string; kind?: 'user'; via?: 'app' } = {},
   href = window.location.href,
 ): string {
   const params = [`org=${seg(owner)}`, `repo=${seg(repo)}`]
   if (opts.member) params.push(`member=${seg(opts.member)}`)
   if (opts.kind) params.push(`kind=${opts.kind}`)
+  if (opts.via) params.push(`via=${opts.via}`)
   return appLink(`/approve?${params.join('&')}`, href)
 }
 

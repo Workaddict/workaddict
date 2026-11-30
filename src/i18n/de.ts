@@ -73,10 +73,15 @@ const de: Resources = {
         'Dein Token sieht das Repository {{repo}} nicht. Es gehört zum persönlichen Konto von {{owner}}.',
       noPushAccess: 'Du kannst das Repository {{repo}} lesen, aber nicht schreiben.',
       offline: 'GitHub ist nicht erreichbar. Prüfe deine Internetverbindung.',
+      appNotInstalled: 'Die Workaddict-App sieht das Repository {{repo}} nicht.',
+      loginFailed: 'Die Anmeldung mit GitHub hat nicht geklappt.',
       rateLimit: 'GitHub-Anfragelimit erreicht. Versuche es nach {{time}} erneut.',
       unknown: 'Bei der Verbindung mit GitHub ist etwas schiefgelaufen. Bitte versuche es erneut.',
     },
     help: {
+      githubTitle: 'Kein Token nötig: mit GitHub anmelden',
+      githubText:
+        'Die meisten brauchen kein Token: „Mit GitHub anmelden“ verbindet dein Daten-Repository mit wenigen Klicks. Ein Token brauchst du für den Server für KI-Assistenten, eine selbst gehostete Kopie ohne Workaddict-App oder wenn du den Login-Helfer nicht nutzen möchtest.',
       title: 'Wie bekomme ich ein Token?',
       back: 'Zurück zur Anmeldung',
       intro:
@@ -151,6 +156,7 @@ const de: Resources = {
     replaceSubmit: 'Token ersetzen',
     noProfile: 'Für {{repo}} gibt es auf diesem Gerät keinen gespeicherten Arbeitsbereich.',
     reuse: 'Dein Token für {{owner}} verwenden',
+    reuseApp: 'Deine GitHub-Anmeldung verwenden ({{login}})',
     reuseClassic: 'Dein klassisches Token verwenden ({{login}})',
     newToken: 'Neues Token eingeben',
     password: 'Passwort',
@@ -294,6 +300,7 @@ const de: Resources = {
       orgInvitation: 'E-Mail von GitHub oder Organisationsseite → Join',
       repoInvitations: 'E-Mail von GitHub oder Repository-Seite → Accept invitation',
       repo: 'github.com/{{repo}}',
+      appInstall: 'github.com/apps/workaddict → Install (oder Configure)',
       repoAccess: 'Repository → Settings → Collaborators and teams',
       classicToken:
         'Profilbild → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)',
@@ -357,6 +364,11 @@ const de: Resources = {
       modeTeamHint:
         'Alle treten einer kostenlosen GitHub-Organisation bei. Die sichersten Tokens. Acht Schritte.',
       modePersonalTeam: 'Ein Team in meinem Konto',
+      modeSoloHintApp: 'Ein privates Repository in deinem eigenen Konto. Zwei Schritte.',
+      modeTeamHintApp:
+        'Alle treten einer kostenlosen GitHub-Organisation bei. Niemand erstellt einen Token. Sechs Schritte.',
+      modePersonalTeamHintApp:
+        'Das Repository bleibt in deinem persönlichen Konto; Mitglieder werden als Collaborators hinzugefügt. Vier Schritte.',
       modePersonalTeamHint:
         'Das Repository bleibt in deinem persönlichen Konto; Mitglieder werden als Collaborators hinzugefügt. Fünf Schritte.',
       compareTitle: 'Welcher Team-Weg passt zu dir?',
@@ -373,6 +385,13 @@ const de: Resources = {
         'Jedes Mitglied braucht ein klassisches Token. Es kann alle Repositories dieses Mitglieds lesen und ändern, nicht nur die Zeitdaten.',
       comparePersonalCon2:
         'Gelangt so ein Token in falsche Hände, sind alle Repositories des Mitglieds offen.',
+      compareOrgPro1App:
+        'Du installierst die Workaddict-App einmal; Mitglieder melden sich nur an.',
+      compareOrgCon2App: 'Eine Einstellung mehr: die Basisberechtigung.',
+      comparePersonalCon1App:
+        'Du fügst jedes Mitglied selbst als Collaborator zum Repository hinzu.',
+      compareNoToken:
+        'Auf beiden Wegen erstellt niemand einen Token: Alle melden sich mit GitHub an, und die App erreicht nur das Daten-Repository.',
       compareBoth:
         'In beiden Fällen bleiben deine Code-Repositories, wo sie sind. Die Zeitdaten kannst du später in eine Organisation verschieben.',
       pros: 'Vorteile',
@@ -495,9 +514,22 @@ const de: Resources = {
         'GitHub zeigt dein neues Token einmal an (github_pat_…). Kopiere es; du fügst es im letzten Schritt ein.',
       tokenHelp:
         'Resource owner muss {{org}} sein.\nUnter Repository access nur {{org}}/{{repo}} auswählen.\nPermissions: Contents → Read and write.\nDas Token wird nur einmal angezeigt. Verloren? Erstelle ein neues.',
+      installTitle: 'Workaddict-App installieren',
+      installText:
+        'Installiere die Workaddict-App für {{org}}. Wähle „Only select repositories“ und dann {{repo}}. Die App kann dann nur dieses Repository lesen und schreiben.',
+      installTextSolo:
+        'Installiere die Workaddict-App für dein Konto. Wähle „Only select repositories“ und dann {{repo}}. Die App kann dann nur dieses Repository lesen und schreiben.',
+      installTextPersonal:
+        'Installiere die Workaddict-App für dein Konto. Wähle „Only select repositories“ und dann {{repo}}. Deine Collaborators können sich dann ohne Token mit GitHub anmelden.',
+      installLink: 'Workaddict-App installieren',
+      installDoneWhen: 'GitHub zeigt die Workaddict-App als installiert, mit {{repo}} ausgewählt.',
+      installHelp:
+        'Wähle das Konto {{org}}.\nWähle unter Repository access „Only select repositories“ und dann {{repo}}.\nKlicke auf Install. Fragt GitHub danach, ob du Workaddict autorisierst, bestätige.',
       shareTitle: 'Team einladen',
       shareText:
         'Schick diese Nachricht an deine Mitglieder. Der Link führt sie in der richtigen Reihenfolge durch alles. Du findest ihn später auch unter Einstellungen.',
+      shareTextApp:
+        'Schick diese Nachricht an deine Mitglieder. Sie nehmen die Einladung an und melden sich dann mit GitHub an. Niemand braucht einen Token. Den Link findest du später auch in den Einstellungen.',
       shareLinkLabel: 'Einladungslink',
       personalShareText:
         'Schick diese Nachricht an deine Mitglieder. Das Repository liegt in deinem persönlichen Konto, daher brauchen sie ein klassisches Token; der Link führt sie durch.',
@@ -508,11 +540,18 @@ const de: Resources = {
       shareApproval:
         'Du hast die Freigabe beibehalten: Wenn ein Mitglied meldet, dass sein Token fertig ist, gib es hier frei.',
       pendingLink: 'Pending requests öffnen',
+      signInTextApp:
+        'Melde dich mit GitHub an und wähle {{org}}/{{repo}}. Fehlt etwas, sagt dir Workaddict, welchen Schritt du wiederholen musst. Die erste Anmeldung richtet das leere Repository ein.',
       signInTitle: 'Einrichtung prüfen und anmelden',
       signInText:
         'Füge dein Token ein. Fehlt etwas, sagt dir Workaddict, welchen Schritt du wiederholen musst. Die erste Anmeldung richtet das leere Repository ein.',
     },
     join: {
+      introApp: 'Drei kurze Schritte. Bitte in dieser Reihenfolge.',
+      accessMissingApp:
+        'Du hast noch keinen Zugriff. Schick dem Owner diese Nachricht und prüfe dann erneut.',
+      signInTextApp:
+        'Melde dich mit GitHub an. Danach ist {{repo}} schon ausgewählt; fehlt es, muss ein Owner die Workaddict-App noch dafür installieren.',
       title: '{{repo}} beitreten',
       intro:
         'Vier kurze Schritte. Bitte in dieser Reihenfolge, sonst funktioniert das Token nicht.',
@@ -563,6 +602,56 @@ const de: Resources = {
       personalAddText: 'Füge sie in den Repository-Settings unter Collaborators hinzu.',
     },
   },
+  github: {
+    signIn: 'Mit GitHub anmelden',
+    signInHint: 'Kein Token nötig. Dein Daten-Repository wählst du auf der nächsten Seite.',
+    redirecting: 'GitHub wird geöffnet …',
+    startFailed:
+      'Dieser Browser hat die Anmeldung blockiert. Erlaube Websitedaten für Workaddict oder melde dich mit einem Token an.',
+    tokenInstead: 'Stattdessen mit einem Token anmelden',
+    tokenInsteadHint:
+      'Für Self-Hosting, den Server für KI-Assistenten oder wenn du den Login-Helfer nicht nutzen möchtest.',
+    denied: 'Du hast auf GitHub abgebrochen. Es wurde nichts verbunden.',
+    finishing: 'Anmeldung wird abgeschlossen …',
+    loadingRepos: 'Deine Repositories werden geladen …',
+    pickerTitle: 'Wähle dein Daten-Repository',
+    pickerIntro:
+      'Bei GitHub angemeldet als {{login}}. Das sind die Repositories, die die Workaddict-App erreicht.',
+    pickerLabel: 'Daten-Repository',
+    open: '{{repo}} öffnen',
+    openNone: 'Wähle ein Repository',
+    hintMissing:
+      'Die Workaddict-App sieht {{repo}} noch nicht. Ein Owner von {{owner}} muss sie für dieses Repository installieren, oder du hast noch keinen Zugriff.',
+    installOther: 'App für ein anderes Konto oder Repository installieren',
+    install: 'Workaddict-App installieren',
+    noneTitle: 'Die Workaddict-App ist für kein Repository installiert, auf das du Zugriff hast',
+    noneText:
+      'Ein Owner installiert die App einmal für das Daten-Repository. Liegt das Repository in deinem eigenen Konto, installiere sie selbst. Sonst schick dem Owner diese Nachricht.',
+    allAdded: 'Alle Repositories, die die Workaddict-App erreicht, sind schon Arbeitsbereiche.',
+    copyOwnerMessage: 'Nachricht für den Owner kopieren',
+    ownerMsg: {
+      install:
+        'ich möchte mich mit dem Repository {{repo}} bei unserer Zeiterfassung (Workaddict) anmelden. Bitte installiere dafür die Workaddict-GitHub-App.',
+      installAny:
+        'ich möchte mich bei unserer Zeiterfassung (Workaddict) anmelden. Bitte installiere die Workaddict-GitHub-App für unser Daten-Repository („Only select repositories“).',
+      installLink: 'Hier installieren: {{link}}',
+    },
+    signInAgain: 'Erneut mit GitHub anmelden',
+    pickAnother: 'Anderes Repository wählen',
+    listFailed:
+      'Mit deiner GitHub-Anmeldung ließen sich die Repositories nicht abrufen. Melde dich erneut mit GitHub an.',
+    addText:
+      'Melde dich mit GitHub an, um die Repositories zu sehen, die die Workaddict-App erreicht, und wähle eines aus.',
+    addWithStored: '{{repo}} mit deiner GitHub-Anmeldung hinzufügen',
+    replaceText:
+      'Dieser Arbeitsbereich nutzt deine GitHub-Anmeldung. Melde dich erneut an, um ihn und alle anderen Arbeitsbereiche damit zu reparieren.',
+    ownerNotice: {
+      title: 'Neu: Dein Team kann sich mit GitHub anmelden.',
+      text: 'Installiere die Workaddict-App einmal für {{repo}} („Only select repositories“ wählen). Danach meldet sich dein ganzes Team mit „Mit GitHub anmelden“ an, und niemand braucht mehr ein Token.',
+      install: 'App installieren',
+      dismiss: 'Hinweis ausblenden',
+    },
+  },
   fix: {
     title: 'Anmeldung hat nicht geklappt',
     intro: 'Prüfe diese Punkte der Reihe nach und versuche es dann erneut.',
@@ -575,6 +664,8 @@ const de: Resources = {
     ownerTitle: 'Klappt es immer noch nicht? Dann muss ein Owner etwas tun',
     ownerText:
       'Manches kann nur ein Owner von {{owner}} erledigen, zum Beispiel dein Token freigeben oder dir Zugriff geben. Schick ihm diese Nachricht. Sie verlinkt eine Seite, die genau zeigt, was zu klicken ist.',
+    ownerTextApp:
+      'Nur ein Owner von {{owner}} kann die Workaddict-App installieren oder dir Zugriff geben. Schick ihm diese Nachricht. Sie verlinkt eine Seite, die genau zeigt, was zu klicken ist.',
     copyOwner: 'Nachricht an den Owner kopieren',
     steps: {
       repoFormat:
@@ -601,6 +692,16 @@ const de: Resources = {
         'Fine-grained Tokens können nur auf Repositories deines eigenen Kontos oder von Organisationen zugreifen, in denen du Mitglied bist. Bitte {{owner}}, das Repository in eine kostenlose GitHub-Organisation zu verschieben, oder verwende ein klassisches Token mit dem Scope „repo“ (es hat Zugriff auf alle deine Repositories).',
       personalInvite:
         'Nimm die Einladung zum Repository an. Gibt es keine, muss {{owner}} dich als Collaborator hinzufügen.',
+      appNotInstalled:
+        'Ein Owner von {{owner}} muss die Workaddict-App für {{repo}} installieren. Oder du hast noch keinen Zugriff auf das Repository.',
+      appInstallOwn:
+        'Das Repository liegt in deinem eigenen Konto. Installiere die Workaddict-App, wähle unter „Only select repositories“ {{repo}} aus und versuche es dann erneut.',
+      appInvalidToken:
+        'GitHub akzeptiert deine Anmeldung nicht mehr, zum Beispiel weil die Workaddict-App unter GitHub → Settings → Applications entfernt wurde. Melde dich erneut mit GitHub an.',
+      appNoPush:
+        'Du kannst {{repo}} lesen, aber nicht schreiben. Bitte einen Owner um Write-Zugriff.',
+      loginFailed:
+        'Die Anmeldung mit GitHub wurde unterbrochen oder der Login-Dienst hat nicht geantwortet. Versuche es erneut oder melde dich stattdessen mit einem Token an.',
       readOnlyToken:
         'Dein Token hat nur Contents: Read-only. Erstelle ein neues Token mit Contents: Read and write.',
       offline: 'Prüfe deine Internetverbindung und versuche es dann erneut.',
@@ -638,6 +739,12 @@ const de: Resources = {
     collaboratorTitle: 'Mitglied als Collaborator hinzufügen',
     collaboratorText:
       'Klicke auf „Add people“ und gib den GitHub-Benutzernamen des Mitglieds ein. Collaborators eines persönlichen Repositorys dürfen schreiben. Danach nimmt das Mitglied die Einladung an.',
+    installTitle: 'Workaddict-App installieren',
+    installText:
+      'Installiere die App für {{org}}, wähle „Only select repositories“ und dann {{repo}}. Schon installiert? Öffne „Configure“ und füge {{repo}} hinzu.',
+    installTextUser:
+      'Installiere die App für dein Konto {{org}}, wähle „Only select repositories“ und dann {{repo}}. Schon installiert? Öffne „Configure“ und füge {{repo}} hinzu.',
+    installLink: 'App installieren oder konfigurieren',
     tipTitle: 'Keine Lust, jedes Token freizugeben?',
     tipText:
       'Schalte die Freigabe aus: Wähle „Do not require administrator approval“ und klicke auf Save. Mitglieder können sich dann direkt nach dem Erstellen des Tokens anmelden.',
@@ -1000,6 +1107,8 @@ const de: Resources = {
     demoMode: 'Demo-Modus: Es wird nichts auf GitHub gespeichert.',
     classicToken:
       'Du bist mit einem klassischen Token angemeldet. Ersetze es durch ein Fine-grained Token, das nur auf das Daten-Repository zugreifen kann.',
+    githubApp: 'Anmeldung',
+    githubAppLink: 'Mit GitHub angemeldet. Auf GitHub verwalten oder widerrufen',
     classicTokenRepo:
       'Dieses Token hat den Scope „repo“: Wer es erhält, kann alle privaten Repositories deines Kontos lesen und schreiben.',
     appearance: 'Darstellung',

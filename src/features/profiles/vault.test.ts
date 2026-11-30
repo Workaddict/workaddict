@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  appToken,
   emptyVault,
   importConflicts,
   mergeImport,
@@ -208,6 +209,51 @@ describe('profiles and tokens', () => {
     expect(next.tokens[0]).toMatchObject({ token: 'github_pat_new' })
     expect(next.tokens[0]!.rejected).toBeUndefined()
     expect(new Set(next.profiles.map((p) => p.tokenId))).toEqual(new Set([next.tokens[0]!.id]))
+  })
+})
+
+describe('app tokens ("Sign in with GitHub")', () => {
+  const app: NewToken = { token: 'ghu_alice1', owner: 'alice', login: 'alice', kind: 'app' }
+
+  it('one app token for several owners', () => {
+    let [data] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, app)
+    ;[data] = saveProfile(data, { repo: 'globex/hours', branch: 'main' }, app)
+    expect(data.tokens).toHaveLength(1)
+    expect(data.tokens[0]).toMatchObject({ kind: 'app', login: 'alice' })
+    expect(data.profiles.map((p) => p.repo)).toEqual(['acme/time-data', 'globex/hours'])
+    expect(new Set(data.profiles.map((p) => p.tokenId))).toEqual(new Set([data.tokens[0]!.id]))
+  })
+
+  it('is offered for reuse for any owner unless rejected', () => {
+    const [data] = saveProfile(emptyVault(), { repo: 'acme/a', branch: 'main' }, app)
+    expect(reusableTokens(data, 'globex').map((t) => t.kind)).toEqual(['app'])
+    expect(appToken(data)?.token).toBe('ghu_alice1')
+    const rejected = setRejected(data, 'ghu_alice1', true)
+    expect(reusableTokens(rejected, 'globex')).toEqual([])
+    expect(appToken(rejected)).toBeUndefined()
+  })
+
+  it('a new GitHub sign-in repairs every workspace of the same login', () => {
+    let [data] = saveProfile(emptyVault(), { repo: 'acme/time-data', branch: 'main' }, app)
+    ;[data] = saveProfile(data, { repo: 'globex/hours', branch: 'main' }, app)
+    ;[data] = saveProfile(
+      data,
+      { repo: 'bob/x', branch: 'main' },
+      { ...app, token: 'ghu_bob', login: 'bob', owner: 'bob' },
+    )
+    data = setRejected(data, 'ghu_alice1', true)
+    ;[data] = saveProfile(
+      data,
+      { repo: 'acme/time-data', branch: 'main' },
+      { ...app, token: 'ghu_alice2' },
+    )
+    expect(data.tokens.map((t) => t.token).sort()).toEqual(['ghu_alice2', 'ghu_bob'])
+    const alice = data.tokens.find((t) => t.token === 'ghu_alice2')!
+    expect(alice.rejected).toBeUndefined()
+    const byRepo = Object.fromEntries(data.profiles.map((p) => [p.repo, p.tokenId]))
+    expect(byRepo['acme/time-data']).toBe(alice.id)
+    expect(byRepo['globex/hours']).toBe(alice.id)
+    expect(byRepo['bob/x']).not.toBe(alice.id)
   })
 })
 

@@ -703,6 +703,26 @@ describe('checkLogin', () => {
       })
     })
 
+    it.each([
+      ['team/other', 'Organization'],
+      ['alice/data', 'User'],
+      ['bob/data', 'User'],
+    ])('app token: %s → appNotInstalled', async (repo, ownerType) => {
+      const gh = fake()
+      gh.users['ghu_app'] = 'alice'
+      const r = await checkLogin({ token: 'ghu_app', repo }, gh.fetch)
+      expect(r).toMatchObject({ ok: false, error: 'appNotInstalled', ownerType })
+    })
+
+    it('app token: a missing owner stays ownerNotFound', async () => {
+      const gh = fake()
+      gh.users['ghu_app'] = 'alice'
+      expect(await checkLogin({ token: 'ghu_app', repo: 'tema/data' }, gh.fetch)).toMatchObject({
+        ok: false,
+        error: 'ownerNotFound',
+      })
+    })
+
     it('asks for the owner only when the repository check fails', async () => {
       const gh = fake()
       await checkLogin({ token: 'tok-a', repo: 'team/data' }, gh.fetch)
