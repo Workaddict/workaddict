@@ -20,6 +20,15 @@ export interface SignInInput {
 export const addsWorkspace = (from: SignInFrom, signedIn: boolean) =>
   from === 'add' || (signedIn && (from === 'setup' || from === 'join'))
 
+/** Where "Sign in with a token instead" leads for each flow. */
+export function tokenPathFor(from: SignInFrom, repo?: string): string {
+  const q = repo ? `?repo=${encodeURIComponent(repo).replace(/%2F/gi, '/')}` : ''
+  if (from === 'join' && repo) return `/join${q}`
+  if (from === 'add') return `/add-project${q}`
+  if (from === 'profile' && repo) return `/replace-token${q}`
+  return '/login'
+}
+
 /** Flows that always end in a saved profile. */
 export const savesProfile = (input: Pick<SignInInput, 'save' | 'from'>, signedIn = false) =>
   input.save || input.from === 'profile' || addsWorkspace(input.from, signedIn)

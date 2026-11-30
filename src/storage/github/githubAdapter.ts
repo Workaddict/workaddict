@@ -131,10 +131,18 @@ export type RepoAccessError =
   | 'personalRepoNotAccessible'
   | 'repoNotFound'
 
+/**
+ * - `appNotInstalled`: with a Workaddict app token, the repository is invisible, because the app
+ *   is not installed for it or the user has no access yet (design D5)
+ * - `loginFailed`: "Sign in with GitHub" failed before a token existed (login helper, state
+ *   check); never returned by `checkLogin`
+ */
 export type LoginError =
   | 'badRepoFormat'
   | 'invalidToken'
   | RepoAccessError
+  | 'appNotInstalled'
+  | 'loginFailed'
   | 'noPushAccess'
   | 'offline'
   | 'rateLimit'
@@ -182,6 +190,9 @@ async function diagnoseRepoAccess(
   return { error: 'repoNotFound' }
 }
 
+/** User tokens of the Workaddict GitHub App ("Sign in with GitHub"). */
+const isAppToken = (token: string) => token.trim().startsWith('ghu_')
+
 /** Validates a token and repository before logging in. */
 export async function checkLogin(
   creds: GitHubCredentials,
@@ -200,7 +211,12 @@ export async function checkLogin(
       )
     } catch (e) {
       if (isStorageError(e, 'notFound') || isStorageError(e, 'forbidden')) {
-        return { ok: false, user, ...(await diagnoseRepoAccess(client, parsed.owner, u.login)) }
+        const found = await diagnoseRepoAccess(client, parsed.owner, u.login)
+        // An app token cannot tell a missing installation from missing access (design D5).
+        if (isAppToken(creds.token) && found.error !== 'ownerNotFound') {
+          return { ok: false, user, error: 'appNotInstalled', ownerType: found.ownerType }
+        }
+        return { ok: false, user, ...found }
       }
       throw e
     }

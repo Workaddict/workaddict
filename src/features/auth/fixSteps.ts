@@ -11,6 +11,8 @@ const LOGIN_ERRORS: readonly LoginError[] = [
   'ownRepoNotAccessible',
   'personalRepoNotAccessible',
   'repoNotFound',
+  'appNotInstalled',
+  'loginFailed',
   'noPushAccess',
   'offline',
   'rateLimit',
@@ -35,6 +37,8 @@ export interface FixStep {
   link?: FixLink
   /** Show the fine-grained token checklist (which brings its own button). */
   tokenChecklist?: boolean
+  /** Show "Sign in with GitHub again" as the step's button. */
+  githubSignIn?: boolean
 }
 
 export interface FixContext {
@@ -45,6 +49,10 @@ export interface FixContext {
   token: TokenKind | null
   /** The formatted rate-limit reset time. */
   time?: string
+  /** The repository is in the signed-in GitHub user's own account. */
+  ownAccount?: boolean
+  /** The Workaddict app's installation link for the owner (`appNotInstalled`). */
+  installHref?: string
 }
 
 /**
@@ -55,6 +63,7 @@ export function fixSteps(t: TFunction, error: LoginError, ctx: FixContext): FixS
   const { owner, repo, token } = ctx
   const full = owner && repo ? `${owner}/${repo}` : undefined
   const classic = token === 'classic'
+  const app = token === 'app'
   const tokens: FixLink = {
     href: githubLinks.tokens(),
     label: t('fix.steps.tokensLink'),
@@ -76,7 +85,38 @@ export function fixSteps(t: TFunction, error: LoginError, ctx: FixContext): FixS
     case 'ownerNotFound':
       return [{ text: t('fix.steps.repoFormat') }]
     case 'invalidToken':
+      if (app) return [{ text: t('fix.steps.appInvalidToken'), githubSignIn: true }]
       return [{ text: t('fix.steps.invalidToken'), tokenChecklist: true }]
+    case 'appNotInstalled': {
+      if (ctx.ownAccount && owner && repo) {
+        return [
+          {
+            text: t('fix.steps.appInstallOwn', { repo: full }),
+            link: {
+              href: ctx.installHref ?? githubLinks.appInstall(),
+              label: t('github.install'),
+              menu: t('onboarding.menu.appInstall'),
+            },
+          },
+        ]
+      }
+      const steps: FixStep[] = [
+        { text: t('fix.steps.appNotInstalled', { owner: owner ?? '…', repo: full ?? '…' }) },
+      ]
+      if (owner && repo) {
+        steps.push({
+          text: t('fix.steps.repoOpen'),
+          link: {
+            href: githubLinks.repo(owner, repo),
+            label: t('fix.steps.repoOpenLink', { repo: full }),
+            menu: t('onboarding.menu.repo', { repo: full }),
+          },
+        })
+      }
+      return steps
+    }
+    case 'loginFailed':
+      return [{ text: t('fix.steps.loginFailed') }]
     case 'orgRepoNotAccessible':
     case 'repoNotFound': {
       const steps: FixStep[] = []
@@ -132,6 +172,7 @@ export function fixSteps(t: TFunction, error: LoginError, ctx: FixContext): FixS
         { text: t('fix.steps.personalFineGrained', { owner: owner ?? '…' }), link: classicToken },
       ]
     case 'noPushAccess':
+      if (app) return [{ text: t('fix.steps.appNoPush', { repo: full ?? '…' }) }]
       return [{ text: t('fix.steps.readOnlyToken'), link: newToken }]
     case 'offline':
       return [{ text: t('fix.steps.offline') }]
@@ -146,7 +187,13 @@ export function fixSteps(t: TFunction, error: LoginError, ctx: FixContext): FixS
  * The setup wizard step that most likely needs to be redone after a failed sign-in from the
  * wizard, or null when no step is to blame (offline, rate limit, unknown).
  */
-export function setupStepFor(error: LoginError): 'repo' | 'token' | null {
+export function setupStepFor(
+  error: LoginError,
+  token: TokenKind | null = null,
+): 'repo' | 'token' | 'install' | null {
+  if (error === 'appNotInstalled') return 'install'
+  // A GitHub sign-in has no token step to redo.
+  if (token === 'app' && error !== 'badRepoFormat' && error !== 'ownerNotFound') return null
   switch (error) {
     case 'badRepoFormat':
     case 'ownerNotFound':
@@ -164,8 +211,14 @@ export function setupStepFor(error: LoginError): 'repo' | 'token' | null {
 }
 
 /** Whether an owner may have to act, so the fix page offers the message for the owner. */
-export function needsOwner(error: LoginError, token: TokenKind | null): boolean {
+export function needsOwner(
+  error: LoginError,
+  token: TokenKind | null,
+  ownAccount = false,
+): boolean {
   switch (error) {
+    case 'appNotInstalled':
+      return !ownAccount
     case 'orgRepoNotAccessible':
     case 'repoNotFound':
     case 'noPushAccess':

@@ -11,15 +11,22 @@ export type Session =
     }
   | { mode: 'demo' }
 
-export type TokenKind = 'classic' | 'fineGrained' | 'other'
+export type TokenKind = 'classic' | 'fineGrained' | 'app' | 'other'
 
-/** Classic personal access tokens start with `ghp_`, fine-grained ones with `github_pat_`. */
+/**
+ * Classic personal access tokens start with `ghp_`, fine-grained ones with `github_pat_`, and
+ * user tokens of the Workaddict GitHub App ("Sign in with GitHub") with `ghu_`.
+ */
 export function tokenKind(token: string): TokenKind {
   const t = token.trim()
   if (t.startsWith('ghp_')) return 'classic'
   if (t.startsWith('github_pat_')) return 'fineGrained'
+  if (t.startsWith('ghu_')) return 'app'
   return 'other'
 }
+
+/** Classic and app tokens belong to their user and can reach repositories of any owner. */
+export const servesAnyOwner = (kind: TokenKind) => kind === 'classic' || kind === 'app'
 
 /**
  * Tab-only sessions live in `sessionStorage`. Sessions remembered by earlier versions sit in

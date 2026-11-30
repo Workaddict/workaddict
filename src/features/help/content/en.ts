@@ -38,7 +38,7 @@ const en: HelpContent = {
   },
   token: {
     summary:
-      'Workaddict has no server. Your data lives in a private GitHub repository, and a token lets the app read and write it from your browser.',
+      'Your data lives in a private GitHub repository. You sign in with GitHub, and the app reads and writes the repository straight from your browser.',
     sections: [
       {
         heading: 'The data repository',
@@ -49,9 +49,19 @@ const en: HelpContent = {
         ],
       },
       {
-        heading: 'The token',
+        heading: 'Signing in with GitHub',
         blocks: [
-          'A personal access token is like a password for one purpose. You create it on GitHub, and the app sends it only to api.github.com.',
+          'Click “Sign in with GitHub”, allow the Workaddict app on GitHub, and choose your data repository from the list. You don’t create a token.',
+          'The app only reaches repositories where an owner installed the Workaddict app and you have access. If your repository is missing from the list, an owner has to install the app for it; the app gives you a ready-made message.',
+          {
+            note: 'The sign-in does not expire. To end it everywhere, revoke the Workaddict app under GitHub → Settings → Applications. Settings in Workaddict links there.',
+          },
+        ],
+      },
+      {
+        heading: 'A token instead (advanced)',
+        blocks: [
+          'You can still sign in with a personal access token: “Sign in with a token instead”. A token is like a password for one purpose. You create it on GitHub, and the app sends it only to api.github.com.',
           'Use a fine-grained token limited to the data repository with the permission “Contents: Read and write”. Then the token can’t touch anything else.',
           {
             note: 'Treat the token like a password: don’t share it and don’t paste it on shared computers.',
@@ -61,7 +71,7 @@ const en: HelpContent = {
       {
         heading: 'Setting up for the first time',
         blocks: [
-          'If your team doesn’t have a data repository yet, the setup wizard walks you through it step by step: organization, repository, invitations and token.',
+          'If your team doesn’t have a data repository yet, the setup wizard walks you through it step by step: organization, repository, installing the Workaddict app and invitations.',
           { link: '/setup', label: 'Start the setup' },
         ],
       },
@@ -69,6 +79,9 @@ const en: HelpContent = {
     related: ['workspaces', 'roles'],
     keywords: [
       'github',
+      'sign in with github',
+      'github app',
+      'install',
       'pat',
       'personal access token',
       'repository',

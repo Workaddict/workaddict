@@ -1,4 +1,4 @@
-import type { TokenKind } from '../auth/session'
+import { servesAnyOwner, type TokenKind } from '../auth/session'
 import { makeCheck, open, seal, verifyCheck, type KdfParams } from './vaultCrypto'
 
 /**
@@ -188,17 +188,27 @@ export function mostRecentProfile(data: VaultData): VaultProfile | undefined {
 
 /**
  * Tokens that may serve a repository of `owner` (design D8): fine-grained tokens of that owner,
- * and classic tokens, which can reach any owner the user has access to.
+ * and classic and app tokens, which can reach any owner the user has access to (for app tokens:
+ * where the Workaddict app is installed).
  */
 export function reusableTokens(data: VaultData, owner: string): VaultToken[] {
   return data.tokens.filter(
-    (t) => !t.rejected && (t.kind === 'classic' || t.owner.toLowerCase() === owner.toLowerCase()),
+    (t) => !t.rejected && (servesAnyOwner(t.kind) || t.owner.toLowerCase() === owner.toLowerCase()),
   )
+}
+
+/** The newest app token that is not rejected ("Sign in with GitHub"), if any. */
+export function appToken(data: VaultData): VaultToken | undefined {
+  return [...data.tokens].reverse().find((t) => t.kind === 'app' && !t.rejected)
 }
 
 export type NewToken = Omit<VaultToken, 'id' | 'rejected'>
 
-/** Adds a token or refreshes the entry with the same value; returns the token's id. */
+/**
+ * Adds a token or refreshes the entry with the same value; returns the token's id. A new app
+ * token replaces the earlier app tokens of the same GitHub login in every profile (one GitHub
+ * sign-in per account, design D6), so signing in with GitHub again repairs all of them.
+ */
 function putToken(data: VaultData, token: NewToken): [VaultData, string] {
   const existing = data.tokens.find((t) => t.token === token.token)
   if (existing) {
@@ -210,7 +220,22 @@ function putToken(data: VaultData, token: NewToken): [VaultData, string] {
     ]
   }
   const id = newId()
-  return [{ ...data, tokens: [...data.tokens, { id, ...token }] }, id]
+  const next = { ...data, tokens: [...data.tokens, { id, ...token }] }
+  if (token.kind !== 'app') return [next, id]
+  const older = new Set(
+    data.tokens
+      .filter((t) => t.kind === 'app' && t.login.toLowerCase() === token.login.toLowerCase())
+      .map((t) => t.id),
+  )
+  if (older.size === 0) return [next, id]
+  // Every profile of the older tokens now uses the new one, so the older entries go.
+  return [
+    {
+      tokens: next.tokens.filter((t) => !older.has(t.id)),
+      profiles: next.profiles.map((p) => (older.has(p.tokenId) ? { ...p, tokenId: id } : p)),
+    },
+    id,
+  ]
 }
 
 function dropOrphans(data: VaultData): VaultData {

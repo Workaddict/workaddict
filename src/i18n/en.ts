@@ -70,9 +70,14 @@ const en = {
       noPushAccess: 'You can read the repository {{repo}}, but not write to it.',
       offline: 'Cannot reach GitHub. Check your internet connection.',
       rateLimit: 'GitHub rate limit reached. Try again after {{time}}.',
+      appNotInstalled: 'The Workaddict app cannot see the repository {{repo}}.',
+      loginFailed: 'Signing in with GitHub did not work.',
       unknown: 'Something went wrong while contacting GitHub. Please try again.',
     },
     help: {
+      githubTitle: 'No token needed: sign in with GitHub',
+      githubText:
+        'Most people don’t need a token: “Sign in with GitHub” connects your data repository in a few clicks. Use a token for the AI assistant server, a self-hosted copy without the Workaddict app, or if you prefer not to use the login helper.',
       title: 'How do I get a token?',
       back: 'Back to sign-in',
       intro:
@@ -144,6 +149,7 @@ const en = {
     replaceSubmit: 'Replace token',
     noProfile: 'There is no saved workspace for {{repo}} on this device.',
     reuse: 'Use your token for {{owner}}',
+    reuseApp: 'Use your GitHub sign-in ({{login}})',
     reuseClassic: 'Use your classic token ({{login}})',
     newToken: 'Enter a new token',
     password: 'Password',
@@ -279,6 +285,7 @@ const en = {
       repoInvitations: 'Email from GitHub, or the repository page → Accept invitation',
       repo: 'github.com/{{repo}}',
       repoAccess: 'Repository → Settings → Collaborators and teams',
+      appInstall: 'github.com/apps/workaddict → Install (or Configure)',
       classicToken:
         'Profile picture → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token (classic)',
       newToken:
@@ -337,6 +344,11 @@ const en = {
       modeTeam: 'A team with an organization',
       modeTeamHint: 'Everyone joins a free GitHub organization. Safest tokens. Eight steps.',
       modePersonalTeam: 'A team on my account',
+      modeSoloHintApp: 'A private repository in your own account. Two steps.',
+      modeTeamHintApp:
+        'Everyone joins a free GitHub organization. Nobody creates a token. Six steps.',
+      modePersonalTeamHintApp:
+        'The repository stays in your personal account; members are added as collaborators. Four steps.',
       modePersonalTeamHint:
         'The repository stays in your personal account; members are added as collaborators. Five steps.',
       compareTitle: 'Which team path fits you?',
@@ -352,6 +364,11 @@ const en = {
       comparePersonalCon1:
         'Every member needs a classic token. It can read and change all of that member’s repositories, not only the time data.',
       comparePersonalCon2: 'If such a token leaks, all of the member’s repositories are exposed.',
+      compareOrgPro1App: 'You install the Workaddict app once; members just sign in.',
+      compareOrgCon2App: 'One more setting: the base permission.',
+      comparePersonalCon1App: 'You add every member as a collaborator on the repository yourself.',
+      compareNoToken:
+        'On both paths nobody creates a token: everyone signs in with GitHub, and the app only reaches the data repository.',
       compareBoth:
         'In both cases your code repositories stay where they are. You can move the time data to an organization later.',
       pros: 'Pros',
@@ -472,9 +489,22 @@ const en = {
         'GitHub shows your new token once (github_pat_…). Copy it; you paste it in the last step.',
       tokenHelp:
         'Resource owner must be {{org}}.\nUnder Repository access, select only {{org}}/{{repo}}.\nPermissions: Contents → Read and write.\nThe token is shown only once. Lost it? Create a new one.',
+      installTitle: 'Install the Workaddict app',
+      installText:
+        'Install the Workaddict app on {{org}}. Choose “Only select repositories” and select {{repo}}. The app can then read and write only this repository.',
+      installTextSolo:
+        'Install the Workaddict app on your account. Choose “Only select repositories” and select {{repo}}. The app can then read and write only this repository.',
+      installTextPersonal:
+        'Install the Workaddict app on your account. Choose “Only select repositories” and select {{repo}}. Your collaborators can then sign in with GitHub, without tokens.',
+      installLink: 'Install the Workaddict app',
+      installDoneWhen: 'GitHub shows the Workaddict app as installed, with {{repo}} selected.',
+      installHelp:
+        'Choose the account {{org}}.\nUnder Repository access, choose “Only select repositories” and select {{repo}}.\nClick Install. If GitHub then asks you to authorize Workaddict, confirm.',
       shareTitle: 'Invite the team',
       shareText:
         'Send this message to your members. The link guides them through everything in the right order. You can also find it later in Settings.',
+      shareTextApp:
+        'Send this message to your members. They accept the invitation, then sign in with GitHub. Nobody needs a token. You can also find the link later in Settings.',
       shareLinkLabel: 'Invite link',
       personalShareText:
         'Send this message to your members. The repository is in your personal account, so they need a classic token; the link walks them through it.',
@@ -486,11 +516,18 @@ const en = {
         'You kept approval on: when a member says their token is ready, approve it here.',
       pendingLink: 'Open pending requests',
       signInTitle: 'Check setup and sign in',
+      signInTextApp:
+        'Sign in with GitHub and choose {{org}}/{{repo}}. If something is missing, Workaddict tells you which step to redo. The first sign-in sets up the empty repository.',
       signInText:
         'Paste your token. If something is missing, Workaddict tells you which step to redo. The first sign-in sets up the empty repository.',
     },
     join: {
       title: 'Join {{repo}}',
+      introApp: 'Three short steps. Please do them in this order.',
+      accessMissingApp:
+        'You don’t have access yet. Send this message to the owner, then check again.',
+      signInTextApp:
+        'Sign in with GitHub. Afterwards {{repo}} is already selected; if it is missing, an owner still has to install the Workaddict app for it.',
       intro: 'Four short steps. Please do them in this order, otherwise the token won’t work.',
       inviteTitle: 'Accept the invitation',
       inviteText: 'You got an email from GitHub. Accept the invitation to {{org}} there or here.',
@@ -535,6 +572,49 @@ const en = {
       personalAddText: 'Add them under Collaborators in the repository settings.',
     },
   },
+  github: {
+    signIn: 'Sign in with GitHub',
+    signInHint: 'No token needed. You choose your data repository on the next page.',
+    redirecting: 'Opening GitHub…',
+    startFailed:
+      'This browser blocked the sign-in. Allow site data for Workaddict or sign in with a token.',
+    tokenInstead: 'Sign in with a token instead',
+    tokenInsteadHint:
+      'For self-hosting, the AI assistant server, or if you prefer not to use the login helper.',
+    denied: 'You cancelled on GitHub. Nothing was connected.',
+    finishing: 'Finishing sign-in…',
+    loadingRepos: 'Loading your repositories…',
+    pickerTitle: 'Choose your data repository',
+    pickerIntro:
+      'Signed in to GitHub as {{login}}. These are the repositories the Workaddict app can reach.',
+    pickerLabel: 'Data repository',
+    open: 'Open {{repo}}',
+    openNone: 'Choose a repository',
+    hintMissing:
+      'The Workaddict app cannot see {{repo}} yet. An owner of {{owner}} has to install it for that repository, or you have no access yet.',
+    installOther: 'Install the app on another account or repository',
+    install: 'Install the Workaddict app',
+    noneTitle: 'The Workaddict app is not installed for any repository you can access',
+    noneText:
+      'An owner installs the app once for the data repository. If the repository is in your own account, install it yourself. Otherwise send the owner this message.',
+    allAdded: 'Every repository the Workaddict app can reach is already a workspace.',
+    copyOwnerMessage: 'Copy message for the owner',
+    ownerMsg: {
+      install:
+        'I would like to sign in to our time tracking (Workaddict) with the repository {{repo}}. Please install the Workaddict GitHub App for it.',
+      installAny:
+        'I would like to sign in to our time tracking (Workaddict). Please install the Workaddict GitHub App for our data repository (“Only select repositories”).',
+      installLink: 'Install it here: {{link}}',
+    },
+    signInAgain: 'Sign in with GitHub again',
+    pickAnother: 'Choose another repository',
+    listFailed: 'Your GitHub sign-in could not list the repositories. Sign in with GitHub again.',
+    addText:
+      'Sign in with GitHub to see the repositories the Workaddict app can reach, then choose one.',
+    addWithStored: 'Add {{repo}} with your GitHub sign-in',
+    replaceText:
+      'This workspace uses your GitHub sign-in. Sign in again to repair it and every other workspace that uses it.',
+  },
   fix: {
     title: 'Sign-in did not work',
     intro: 'Check these one at a time, then try again.',
@@ -548,6 +628,8 @@ const en = {
     ownerText:
       'Some things only an owner of {{owner}} can do, for example approving your token or giving you access. Send them this message. It links to a page that shows them exactly what to click.',
     copyOwner: 'Copy message for your owner',
+    ownerTextApp:
+      'Only an owner of {{owner}} can install the Workaddict app or give you access. Send them this message. It links to a page that shows them exactly what to click.',
     steps: {
       repoFormat:
         'Open the repository on GitHub and copy owner/name from the address bar: github.com/my-team/time-data becomes my-team/time-data.',
@@ -573,6 +655,15 @@ const en = {
         'Fine-grained tokens can only access repositories of your own account or of organizations you belong to. Ask {{owner}} to move the repository into a free GitHub organization, or use a classic token with the “repo” scope (it can access all of your repositories).',
       personalInvite:
         'Accept the invitation to the repository. If there is none, {{owner}} has to add you as a collaborator.',
+      appNotInstalled:
+        'An owner of {{owner}} has to install the Workaddict app for {{repo}}. Or you have no access to the repository yet.',
+      appInstallOwn:
+        'The repository is in your own account. Install the Workaddict app and select {{repo}} under “Only select repositories”, then try again.',
+      appInvalidToken:
+        'GitHub no longer accepts your sign-in, for example because the Workaddict app was removed under GitHub → Settings → Applications. Sign in with GitHub again.',
+      appNoPush: 'You can read {{repo}}, but not write to it. Ask an owner for Write access.',
+      loginFailed:
+        'The sign-in with GitHub was interrupted, or the login service did not answer. Try again, or sign in with a token instead.',
       readOnlyToken:
         'Your token only has Contents: Read-only. Create a new token with Contents: Read and write.',
       offline: 'Check your internet connection, then try again.',
@@ -609,6 +700,12 @@ const en = {
     collaboratorTitle: 'Add the member as a collaborator',
     collaboratorText:
       'Click “Add people” and enter the member’s GitHub username. Collaborators on a personal repository can write to it. The member then accepts the invitation.',
+    installTitle: 'Install the Workaddict app',
+    installText:
+      'Install the app on {{org}}, choose “Only select repositories” and select {{repo}}. Already installed? Open “Configure” and add {{repo}}.',
+    installTextUser:
+      'Install the app on your account {{org}}, choose “Only select repositories” and select {{repo}}. Already installed? Open “Configure” and add {{repo}}.',
+    installLink: 'Install or configure the app',
     tipTitle: 'Tired of approving tokens?',
     tipText:
       'Turn approval off: select “Do not require administrator approval” and click Save. Members can then sign in right after creating their token.',
@@ -964,6 +1061,8 @@ const en = {
     demoMode: 'Demo mode — nothing is saved to GitHub.',
     classicToken:
       'You are signed in with a classic token. Replace it with a fine-grained token that can only access the data repository.',
+    githubApp: 'Sign-in',
+    githubAppLink: 'Signed in with GitHub. Manage or revoke on GitHub',
     classicTokenRepo:
       'This token has the “repo” scope: anyone who obtains it can read and write all private repositories of your account.',
     appearance: 'Appearance',

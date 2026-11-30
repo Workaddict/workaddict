@@ -42,6 +42,7 @@ import {
   loadLegacySession,
   loadTabSession,
   saveTabSession,
+  servesAnyOwner,
   setActiveProfile,
   tokenKind,
   type Session,
@@ -134,12 +135,15 @@ function profileSession(data: VaultData, profile: VaultProfile): Session | null 
   }
 }
 
-/** The vault entry for a checked token. Classic tokens belong to their user, not the repo owner. */
+/**
+ * The vault entry for a checked token. Classic and app tokens belong to their user, not the repo
+ * owner.
+ */
 function tokenEntry(session: Extract<Session, { mode: 'github' }>, login: string): NewToken {
   const kind = tokenKind(session.token)
   return {
     token: session.token,
-    owner: kind === 'classic' ? login : parseRepo(session.repo)!.owner,
+    owner: servesAnyOwner(kind) ? login : parseRepo(session.repo)!.owner,
     login,
     kind,
     ...(session.scopes ? { scopes: session.scopes } : {}),

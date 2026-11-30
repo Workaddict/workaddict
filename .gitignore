@@ -14,3 +14,7 @@ coverage
 .fseventsd
 __MACOSX/
 mcp/LICENSE
+
+# Login helper local secrets (wrangler dev)
+login-helper/.dev.vars
+login-helper/.wrangler

@@ -14,11 +14,29 @@ Only the latest version on `main`, as deployed to GitHub Pages, receives fixes. 
 
 ## Threat model
 
-Workaddict is a static website. It has no server of its own: the browser talks directly to the GitHub API with each member's personal access token, and all data lives in a private repository the team controls.
+Workaddict is a static website. The browser talks directly to the GitHub API with each member's token, and all data lives in a private repository the team controls. The only server-side part is the **login helper** for "Sign in with GitHub" (see below): it is used once per GitHub sign-in and never for saved sessions or personal-token sign-ins.
+
+### Sign in with GitHub (the Workaddict GitHub App)
+
+- **Permissions.** The [Workaddict GitHub App](https://github.com/apps/workaddict) asks only for **Contents: read and write** and **Metadata: read** on the repositories it is installed on. It requests no account or organization permissions and receives no webhooks.
+- **What a sign-in token reaches.** A user token of the app reaches only repositories where the app is installed **and** the user has access, the same narrow scope as a fine-grained token limited to the data repository. Owners choose "Only select repositories" when installing.
+- **Tokens do not expire.** "Expire user authorization tokens" is turned off, so saved sessions never depend on the login helper. A leaked token stays valid until the user revokes it under GitHub → Settings → Applications → Authorized GitHub Apps (linked from Workaddict's Settings) or an owner uninstalls the app. It is stored and protected exactly like a personal access token (see the vault below).
+- **The OAuth flow.** The app uses the authorization code flow with PKCE (S256) and a random `state`. Both live only in the signing-in tab's `sessionStorage` and are deleted when the sign-in ends, whatever the outcome. A return with a `state` the tab did not create is refused without contacting the login helper. `code` and `state` are removed from the address before the app starts, so they do not stay in the history. A code from installing the app (which carries no PKCE challenge) is never used; the app starts a fresh sign-in instead.
+
+### Login helper
+
+GitHub's token endpoint needs the app's client secret and allows no cross-origin requests, so a small Cloudflare Worker at `https://login.workaddict.me` trades the authorization code for the token. Its source is [`login-helper/`](login-helper/) in this repository (one file, no runtime dependencies, with tests).
+
+- **What it sees:** the authorization code, the PKCE verifier and the resulting token, **once, in transit**.
+- **What it does not do:** it stores nothing (no database, key-value store or cache) and logs neither the request body, the code, the verifier, the token nor GitHub's answer. Its only log line is the status code and the calling origin. It calls nothing except GitHub's token endpoint.
+- **Who can use it:** only the configured app origins (`https://workaddict.me` and `http://localhost:5173` for development). Other origins get 403 without a call to GitHub, and the `redirect_uri` must belong to the calling origin.
+- **Deployment:** only from `main`, through a protected GitHub environment, with a SHA-pinned Wrangler action. The client secret exists only as an encrypted Worker secret, never in the repository or in GitHub.
+- **Not used by:** signing in with a personal access token, saved sessions, and anything after sign-in. If the helper is down, signed-in users keep working; new sign-ins can use a token instead.
+- **Self-hosting:** builds with an empty `VITE_GITHUB_APP_CLIENT_ID` hide "Sign in with GitHub" and never contact the helper.
 
 **What the app protects against**
 
-- **Script injection (XSS).** A strict Content Security Policy allows scripts only from the app's own origin and network requests only to `api.github.com` and `*.clockify.me`. Trusted Types are enforced, so no string can reach an HTML or script sink, and inline styles are not allowed. React escapes all rendered data.
+- **Script injection (XSS).** A strict Content Security Policy allows scripts only from the app's own origin and network requests only to `api.github.com`, the login helper `login.workaddict.me` and `*.clockify.me`. Trusted Types are enforced, so no string can reach an HTML or script sink, and inline styles are not allowed. React escapes all rendered data.
 - **Clickjacking.** The app does not render inside a frame. (The usual `frame-ancestors` header is not available on GitHub Pages, so this is enforced in the app.)
 - **Malformed or malicious repository data.** Any member with push access can write anything into the data repository. The app validates every file: invalid records are not shown and are kept unchanged on write, an entry must belong to the member whose file it is in, colors and logins must have a safe format, and files over 2 MB are not loaded. Problems are listed in a notice instead of breaking the app for the team.
 - **Tokens at rest.** "Stay signed in on this device" stores tokens only in an encrypted workspace vault in `localStorage`, encrypted with AES-GCM-256 under a fresh IV on every write. Tokens, repository names, labels and logins are all inside the ciphertext; only the kind of protection (and for a password its key derivation parameters), a check value and a write counter are plaintext. No key and no token leaves the browser.
@@ -35,4 +53,6 @@ Workaddict is a static website. It has no server of its own: the browser talks d
 - **Someone using the same browser profile.** Without a password, anyone who can use the browser profile can open the saved workspaces, just as they could open any site the user stays signed in to. On shared computers, sign in without "Stay signed in on this device" or set a password.
 - **A weak password.** Anyone who has a password-protected vault (from the browser profile) or an export file can try passwords offline. The 10-character minimum, the strength hint and 600,000 PBKDF2 iterations slow this down but cannot make a guessable password safe.
 - **A compromised browser or device.** Malware with access to the browser profile can use the device key or wait for the password. Sessions remembered in plaintext by earlier versions are moved into the vault on the next start; they stay readable in `localStorage` only while the browser cannot store a key. Use fine-grained tokens limited to the data repository, with an expiration date, and revoke a token on GitHub if it may have leaked.
+- **A compromised login helper.** Someone who takes over the Worker or its deployment could capture the tokens of people who sign in with GitHub while it is compromised. Already signed-in sessions and personal-token sign-ins are not affected. The helper's small size, review in this repository, protected deployment and a Cloudflare account with two-factor authentication reduce this risk; people who prefer not to trust it can sign in with a token instead.
+- **A leaked sign-in token.** Because GitHub sign-in tokens do not expire, revoke the Workaddict app under GitHub → Settings → Applications if a device may be compromised, then sign in again.
 - **Broad classic tokens.** A classic token with the `repo` scope can access all of its owner's repositories. The app warns about classic tokens but allows them, because they are the only option for data repositories owned by another personal account.

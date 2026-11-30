@@ -8,15 +8,19 @@ import { profileForRepo, reusableTokens, type VaultToken } from '../profiles/vau
 import { UnlockForm } from '../profiles/VaultForms'
 import { useVault } from '../profiles/vaultStore'
 import { useAuth } from './AuthContext'
-import { tokenKind } from './session'
+import { servesAnyOwner, tokenKind } from './session'
 import { signInAttempt, type SignInFrom } from './signInAttempt'
 import { addsWorkspace, savesProfile, useSignIn } from './useSignIn'
 import { HelpButton } from '../help/Term'
 
-/** The token offered for reuse: one of the repository owner's before a classic one (design D8). */
+/**
+ * The token offered for reuse: one of the repository owner's first, then a GitHub sign-in, then a
+ * classic token (design D8).
+ */
 function pickReusable(tokens: VaultToken[], owner: string): VaultToken | undefined {
   return (
-    tokens.find((t) => t.kind !== 'classic' && t.owner.toLowerCase() === owner.toLowerCase()) ??
+    tokens.find((t) => !servesAnyOwner(t.kind) && t.owner.toLowerCase() === owner.toLowerCase()) ??
+    tokens.find((t) => t.kind === 'app') ??
     tokens[0]
   )
 }
@@ -63,7 +67,8 @@ export function SignInForm({
   const adds = addsWorkspace(from, signedIn)
   const [resume] = useState(() => {
     const held = signInAttempt.get()
-    return held?.from === from ? held : null
+    // A failed GitHub sign-in is retried with GitHub, never through the token field.
+    return held?.from === from && tokenKind(held.token) !== 'app' ? held : null
   })
   // A reused token is never put into the field; returning after it failed selects a new token.
   const [token, setToken] = useState(resume && !resume.reused ? resume.token : '')
@@ -186,7 +191,9 @@ export function SignInForm({
             <span>
               {reusable.kind === 'classic'
                 ? t('profiles.reuseClassic', { login: reusable.login })
-                : t('profiles.reuse', { owner: reusable.owner })}
+                : reusable.kind === 'app'
+                  ? t('profiles.reuseApp', { login: reusable.login })
+                  : t('profiles.reuse', { owner: reusable.owner })}
             </span>
           </label>
           <label className="choice">

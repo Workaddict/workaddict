@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CopyText } from '../../components/CopyText'
 import { SiteFooter } from '../../components/SiteFooter'
+import { githubAppEnabled } from '../../config/github'
 import { useI18n } from '../../i18n'
 import { useAuth } from '../auth/AuthContext'
+import { GitHubSignInButton } from '../auth/GitHubSignInPage'
+import { useSignIn } from '../auth/useSignIn'
+import { appToken } from '../profiles/vault'
+import { useVault } from '../profiles/vaultStore'
 import { SignInPage } from '../auth/SignInPage'
 import { PublicHeader } from '../auth/PublicHeader'
 import { signInAttempt } from '../auth/signInAttempt'
@@ -16,9 +21,11 @@ import { joinTarget } from './names'
 import { ClassicTokenChecklist, GitHubLink, Step, TokenChecklist } from './parts'
 
 /**
- * The page opened from an invite link: invitation, access check, token, sign-in. Signed in, the
- * sign-in step adds the repository as a workspace. `&kind=user` marks a repository in a personal
- * account: members are collaborators there and need a classic token.
+ * The page opened from an invite link: invitation, access check, sign-in. With the Workaddict app
+ * the member signs in with GitHub (a token stays available as an alternative); builds without it
+ * keep the token step. Signed in, the sign-in step adds the repository as a workspace.
+ * `&kind=user` marks a repository in a personal account: members are collaborators there (and
+ * need a classic token without the app).
  */
 export function JoinPage() {
   const [params] = useSearchParams()
@@ -44,6 +51,8 @@ function JoinFlow({ owner, repo, personal }: { owner: string; repo: string; pers
   const [invited, setInvited] = useState(resumed)
   const [access, setAccess] = useState<'unknown' | 'yes' | 'no'>(resumed ? 'yes' : 'unknown')
   const unlocked = access === 'yes'
+  const app = githubAppEnabled()
+  const [tokenInstead, setTokenInstead] = useState(resumed)
 
   useEffect(() => {
     document.documentElement.scrollTop = 0
@@ -58,7 +67,7 @@ function JoinFlow({ owner, repo, personal }: { owner: string; repo: string; pers
         </Link>
         <div className="stack" style={{ gap: 6 }}>
           <h1>{t('onboarding.join.title', { repo: full })}</h1>
-          <p className="muted">{t('onboarding.join.intro')}</p>
+          <p className="muted">{t(app ? 'onboarding.join.introApp' : 'onboarding.join.intro')}</p>
         </div>
 
         <ol className="ob-steps">
@@ -109,7 +118,9 @@ function JoinFlow({ owner, repo, personal }: { owner: string; repo: string; pers
             </GitHubLink>
             {access === 'no' ? (
               <div className="banner banner-warning stack" style={{ gap: 8 }} role="alert">
-                <span>{t('onboarding.join.accessMissing')}</span>
+                <span>
+                  {t(app ? 'onboarding.join.accessMissingApp' : 'onboarding.join.accessMissing')}
+                </span>
                 <CopyText
                   text={ownerMessage(t, {
                     owner,
@@ -144,35 +155,85 @@ function JoinFlow({ owner, repo, personal }: { owner: string; repo: string; pers
             )}
           </Step>
 
-          <Step
-            n={3}
-            title={t('onboarding.join.tokenTitle')}
-            whatIs={{ term: 'token', topic: 'token' }}
-            locked={!unlocked}
-            lockedText={t('onboarding.join.tokenLocked')}
-          >
-            {personal ? (
-              <ClassicTokenChecklist owner={owner} />
-            ) : (
-              <>
-                <TokenChecklist owner={owner} repo={full} />
-                <HelpShot id="token-form" />
-                <HelpShot id="token-permissions" />
-              </>
-            )}
-          </Step>
+          {app && (
+            <Step
+              n={3}
+              title={t('onboarding.join.signInTitle')}
+              locked={!unlocked}
+              lockedText={t('onboarding.join.tokenLocked')}
+            >
+              <p>{t('onboarding.join.signInTextApp', { repo: full })}</p>
+              <JoinWithGitHub full={full} />
+              <button
+                type="button"
+                className="link-btn"
+                aria-expanded={tokenInstead}
+                onClick={() => setTokenInstead((v) => !v)}
+              >
+                {t('github.tokenInstead')}
+              </button>
+              {tokenInstead && <SignInForm from="join" initialRepo={full} lockRepo />}
+            </Step>
+          )}
 
-          <Step
-            n={4}
-            title={t('onboarding.join.signInTitle')}
-            locked={!unlocked}
-            lockedText={t('onboarding.join.tokenLocked')}
-          >
-            <SignInForm from="join" initialRepo={full} lockRepo />
-          </Step>
+          {!app && (
+            <>
+              <Step
+                n={3}
+                title={t('onboarding.join.tokenTitle')}
+                whatIs={{ term: 'token', topic: 'token' }}
+                locked={!unlocked}
+                lockedText={t('onboarding.join.tokenLocked')}
+              >
+                {personal ? (
+                  <ClassicTokenChecklist owner={owner} />
+                ) : (
+                  <>
+                    <TokenChecklist owner={owner} repo={full} />
+                    <HelpShot id="token-form" />
+                    <HelpShot id="token-permissions" />
+                  </>
+                )}
+              </Step>
+
+              <Step
+                n={4}
+                title={t('onboarding.join.signInTitle')}
+                locked={!unlocked}
+                lockedText={t('onboarding.join.tokenLocked')}
+              >
+                <SignInForm from="join" initialRepo={full} lockRepo />
+              </Step>
+            </>
+          )}
         </ol>
       </main>
       <SiteFooter />
     </div>
   )
+}
+
+/**
+ * The join flow's GitHub sign-in. Signed in with a stored GitHub sign-in, the repository is added
+ * with it directly; otherwise GitHub is asked, with the repository preselected afterwards.
+ */
+function JoinWithGitHub({ full }: { full: string }) {
+  const { t } = useI18n()
+  const signedIn = useAuth().state.status === 'ready'
+  const { status, data } = useVault()
+  const stored = signedIn && status === 'unlocked' && data ? appToken(data) : undefined
+  const { submit, busy } = useSignIn()
+  if (stored) {
+    return (
+      <button
+        type="button"
+        className="btn btn-primary btn-lg"
+        disabled={busy}
+        onClick={() => void submit({ token: stored.token, repo: full, save: true, from: 'join' })}
+      >
+        {busy ? t('login.checking') : t('github.addWithStored', { repo: full })}
+      </button>
+    )
+  }
+  return <GitHubSignInButton context={{ from: 'join', repoHint: full }} />
 }

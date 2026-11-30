@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
+import { githubAppEnabled } from '../../config/github'
 import { DEFAULT_REPO_NAME } from './githubLinks'
+
+/**
+ * With the Workaddict GitHub App (design D9), nobody creates a token: the owner installs the app
+ * once (`install`) and everyone signs in with GitHub. Builds without the app keep the token steps
+ * below.
+ */
+export const TEAM_APP_STEPS = ['org', 'repo', 'base', 'install', 'invite', 'share'] as const
+export const SOLO_APP_STEPS = ['repo', 'install'] as const
+export const PERSONAL_TEAM_APP_STEPS = ['repo', 'collaborators', 'install', 'share'] as const
 
 /** Steps of the team setup: an organization, shared access and invitations. */
 export const TEAM_STEPS = ['org', 'repo', 'base', 'approval', 'invite', 'token', 'share'] as const
@@ -26,6 +36,7 @@ export const SETUP_STEPS = [
   'approval',
   'invite',
   'collaborators',
+  'install',
   'token',
   'share',
 ] as const
@@ -38,7 +49,14 @@ export type SetupStep = (typeof SETUP_STEPS)[number]
 export type SetupMode = 'team' | 'solo' | 'personal-team'
 export const SETUP_MODES: readonly SetupMode[] = ['solo', 'team', 'personal-team']
 
-export function stepsFor(mode: SetupMode): readonly SetupStep[] {
+export function stepsFor(mode: SetupMode, app = githubAppEnabled()): readonly SetupStep[] {
+  if (app) {
+    return mode === 'solo'
+      ? SOLO_APP_STEPS
+      : mode === 'personal-team'
+        ? PERSONAL_TEAM_APP_STEPS
+        : TEAM_APP_STEPS
+  }
   return mode === 'solo' ? SOLO_STEPS : mode === 'personal-team' ? PERSONAL_TEAM_STEPS : TEAM_STEPS
 }
 

@@ -12,3 +12,4 @@ export {
   type LoginError,
 } from './github/githubAdapter'
 export { clearBlobCache, createBlobCache } from './github/blobCache'
+export { listAppRepositories, type ReachableRepo } from './github/installations'

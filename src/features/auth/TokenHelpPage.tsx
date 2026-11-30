@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { githubAppEnabled } from '../../config/github'
 import { useI18n } from '../../i18n'
 import { HelpShot } from '../help/HelpShot'
 import { githubLinks } from '../onboarding/githubLinks'
@@ -11,6 +13,13 @@ export function TokenHelpSections() {
   const { t } = useI18n()
   return (
     <>
+      {githubAppEnabled() && (
+        <section className="card help-section">
+          <h2>{t('login.help.githubTitle')}</h2>
+          <p>{t('login.help.githubText')}</p>
+          <Link to="/login">{t('github.signIn')}</Link>
+        </section>
+      )}
       <section className="card help-section">
         <h2>{t('login.help.title')}</h2>
         <p className="muted">{t('login.help.intro')}</p>

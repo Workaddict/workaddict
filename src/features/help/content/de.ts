@@ -50,7 +50,7 @@ const de: HelpContent = {
   },
   token: {
     summary:
-      'Workaddict hat keinen Server. Deine Daten liegen in einem privaten GitHub-Repository, und ein Token erlaubt der App, es aus deinem Browser zu lesen und zu schreiben.',
+      'Deine Daten liegen in einem privaten GitHub-Repository. Du meldest dich mit GitHub an, und die App liest und schreibt das Repository direkt aus deinem Browser.',
     sections: [
       {
         heading: 'Das Daten-Repository',
@@ -61,9 +61,19 @@ const de: HelpContent = {
         ],
       },
       {
-        heading: 'Das Token',
+        heading: 'Mit GitHub anmelden',
         blocks: [
-          'Ein Personal Access Token ist wie ein Passwort für einen bestimmten Zweck. Du erstellst es auf GitHub, und die App sendet es nur an api.github.com.',
+          'Klicke auf „Mit GitHub anmelden“, erlaube die Workaddict-App auf GitHub und wähle dein Daten-Repository aus der Liste. Du erstellst kein Token.',
+          'Die App erreicht nur Repositories, für die ein Owner die Workaddict-App installiert hat und auf die du Zugriff hast. Fehlt dein Repository in der Liste, muss ein Owner die App dafür installieren; die App gibt dir eine fertige Nachricht.',
+          {
+            note: 'Die Anmeldung läuft nicht ab. Um sie überall zu beenden, widerrufe die Workaddict-App unter GitHub → Settings → Applications. Die Einstellungen in Workaddict verlinken dorthin.',
+          },
+        ],
+      },
+      {
+        heading: 'Stattdessen ein Token (für Fortgeschrittene)',
+        blocks: [
+          'Du kannst dich weiterhin mit einem Personal Access Token anmelden: „Stattdessen mit einem Token anmelden“. Ein Token ist wie ein Passwort für einen bestimmten Zweck. Du erstellst es auf GitHub, und die App sendet es nur an api.github.com.',
           'Verwende ein Fine-grained Token, das nur auf das Daten-Repository zugreift, mit der Berechtigung „Contents: Read and write“. Dann kann das Token sonst nichts anfassen.',
           {
             note: 'Behandle das Token wie ein Passwort: nicht weitergeben und nicht auf fremden Computern einfügen.',
@@ -73,7 +83,7 @@ const de: HelpContent = {
       {
         heading: 'Zum ersten Mal einrichten',
         blocks: [
-          'Hat dein Team noch kein Daten-Repository, führt dich der Einrichtungsassistent Schritt für Schritt durch: Organisation, Repository, Einladungen und Token.',
+          'Hat dein Team noch kein Daten-Repository, führt dich der Einrichtungsassistent Schritt für Schritt durch: Organisation, Repository, Installation der Workaddict-App und Einladungen.',
           { link: '/setup', label: 'Einrichtung starten' },
         ],
       },
@@ -81,6 +91,9 @@ const de: HelpContent = {
     related: ['workspaces', 'roles'],
     keywords: [
       'github',
+      'mit github anmelden',
+      'github app',
+      'installieren',
       'pat',
       'personal access token',
       'repository',

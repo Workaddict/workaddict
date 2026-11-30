@@ -29,6 +29,27 @@ export function ownerMessage(t: TFunction, m: OwnerMessageInput): string {
 }
 
 /**
+ * A member's message asking an owner to install the Workaddict app. With a repository it links
+ * the owner page (`via=app`); without one it names the app's installation page.
+ */
+export function appOwnerMessage(
+  t: TFunction,
+  m: { owner?: string; repo?: string; memberLogin?: string; link: string },
+): string {
+  const repo = m.owner && m.repo ? `${m.owner}/${m.repo}` : undefined
+  return [
+    t('onboarding.ownerMsg.greeting'),
+    '',
+    repo ? t('github.ownerMsg.install', { repo }) : t('github.ownerMsg.installAny'),
+    ...(m.memberLogin ? [t('onboarding.ownerMsg.login', { login: m.memberLogin })] : []),
+    '',
+    t(repo ? 'onboarding.ownerMsg.openPage' : 'github.ownerMsg.installLink', { link: m.link }),
+    '',
+    t('onboarding.ownerMsg.thanks'),
+  ].join('\n')
+}
+
+/**
  * The owner's note back to a member whose token does not show up under Pending requests: the token
  * was most likely created for the member's own account and has to be created again.
  */
@@ -48,6 +69,8 @@ export interface InviteMessageInput {
   approvalRequired: boolean
   /** `user`: the repository is in a personal account, so members join as collaborators. */
   kind?: 'user'
+  /** Members sign in with GitHub through the Workaddict app: no token notes. */
+  app?: boolean
 }
 
 /** The owner's invitation for new members, in the current language. */
@@ -65,7 +88,7 @@ export function inviteMessage(t: TFunction, m: InviteMessageInput): string {
     '',
     `1. ${accept}`,
     `2. ${t('onboarding.inviteMsg.open', { link: m.link })}`,
-    ...(m.kind === 'user' ? ['', t('onboarding.inviteMsg.classic')] : []),
-    ...(m.approvalRequired ? ['', t('onboarding.inviteMsg.approval')] : []),
+    ...(m.kind === 'user' && !m.app ? ['', t('onboarding.inviteMsg.classic')] : []),
+    ...(m.approvalRequired && !m.app ? ['', t('onboarding.inviteMsg.approval')] : []),
   ].join('\n')
 }

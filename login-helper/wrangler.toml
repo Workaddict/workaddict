@@ -1,0 +1,21 @@
+# Workaddict login helper (Cloudflare Worker). See README.md.
+name = "workaddict-login"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Served only at the custom domain; no *.workers.dev address.
+workers_dev = false
+routes = [{ pattern = "login.workaddict.me", custom_domain = true }]
+
+# No stored logs: Cloudflare keeps nothing beyond its standard request metrics.
+# Use `npx wrangler tail` to watch the status/origin lines live.
+[observability]
+enabled = false
+
+[vars]
+# Public client ID of the Workaddict GitHub App (https://github.com/apps/workaddict).
+CLIENT_ID = "Iv23liVgl12XQlQAsKGW"
+ALLOWED_ORIGINS = "https://workaddict.me,http://localhost:5173"
+
+# CLIENT_SECRET is a Worker secret: `npx wrangler secret put CLIENT_SECRET`.
+# For `wrangler dev`, put it in login-helper/.dev.vars (git-ignored).
