@@ -779,7 +779,8 @@ const de: Resources = {
     pluginText: 'Installiere das Workaddict-Plugin in Claude Code:',
     copyPlugin: 'Installationsbefehl kopieren',
     useText: 'Danach kannst du verwenden:',
-    logToday: 'schlägt Einträge für das vor, was du heute mit Claude gemacht hast, und speichert sie nach deiner Bestätigung',
+    logToday:
+      'schlägt Einträge für das vor, was du heute mit Claude gemacht hast, und speichert sie nach deiner Bestätigung',
     newProject: 'legt Projekte, verknüpfte Repositories und Labels aus deiner Beschreibung an',
     withoutPlugin: 'Ohne Plugin: nur den MCP-Server hinzufügen',
     copyCommand: 'Befehl kopieren',
@@ -808,8 +809,28 @@ const de: Resources = {
     leaderOnly: 'Nur die Teamleitung kann das ändern.',
     markOn: 'KI-Einträge werden ab jetzt gekennzeichnet',
     markOff: 'Neue KI-Einträge werden nicht mehr gekennzeichnet',
-    connectHint: 'Lass Claude Code oder einen anderen KI-Assistenten Projekte anlegen und deine Arbeit eintragen.',
+    connectHint:
+      'Lass Claude Code oder einen anderen KI-Assistenten Projekte anlegen und deine Arbeit eintragen.',
     connect: 'KI verbinden',
+    browser: {
+      toggle: 'KI-Agenten in diesem Browser Workaddict nutzen lassen',
+      hint: 'Ein KI-Agent, der diesen Browser steuert (zum Beispiel Claude Code mit Claude in Chrome), kann deine Projekte und Einträge lesen, Einträge anlegen und deinen Timer starten oder stoppen, indem er Funktionen aufruft statt zu klicken. Nur in diesem Browser, und nichts kann gelöscht werden.',
+      on: 'KI-Agenten in diesem Browser können Workaddict jetzt nutzen',
+      off: 'KI-Agenten in diesem Browser können Workaddict nicht mehr nutzen',
+      copyPrompt: 'Prompt für Claude kopieren',
+      prompt:
+        'Nutze Claude in Chrome, um in meinem offenen Workaddict-Tab ({{url}}) zu arbeiten. Klicke nicht in der Oberfläche: Rufe mit deinem JavaScript-Tool die Funktionen auf window.workaddict auf, zuerst await window.workaddict.describe(), und gib bei jedem Aufruf client: "Claude in Chrome" mit. Zeig mir die Einträge, bevor du sie anlegst. Aufgabe: ',
+      chip: 'Beta: KI-Tools an',
+      chipTip:
+        'KI-Agenten in diesem Browser können Workaddict nutzen. Ändern in den Einstellungen.',
+      note: 'Diese Seite bietet KI-Tools (Beta): KI-Agenten können await window.workaddict.describe() aufrufen, statt zu klicken.',
+      added_one: '{{client}} hat {{count}} Eintrag angelegt',
+      added_other: '{{client}} hat {{count}} Einträge angelegt',
+      overlap:
+        '{{client}} wollte Einträge anlegen, die sich mit erfasster Zeit überschneiden; nichts wurde gespeichert',
+      started: '{{client}} hat deinen Timer gestartet',
+      stopped: '{{client}} hat deinen Timer gestoppt',
+    },
   },
   issue: {
     label: 'Issue',
@@ -933,7 +954,8 @@ const de: Resources = {
     chartHours: 'Erfasste Zeit',
     chartShare: 'Anteil nach Projekt',
     empty: 'Keine Einträge entsprechen den gewählten Filtern.',
-    emptyHint: 'Die Statistik zeigt die erfasste Zeit im gewählten Zeitraum, für die gewählten Mitglieder, Projekte und Labels.',
+    emptyHint:
+      'Die Statistik zeigt die erfasste Zeit im gewählten Zeitraum, für die gewählten Mitglieder, Projekte und Labels.',
     emptyAction: 'Anderen Zeitraum wählen',
     details: 'Einträge',
     date: 'Datum',

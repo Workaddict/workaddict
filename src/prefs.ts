@@ -14,6 +14,8 @@ const PREFS = {
   entryFilter: ['me', 'everyone'],
   /** Whether the "Team now" block is collapsed. */
   teamNowHidden: ['no', 'yes'],
+  /** Whether AI agents in this browser may use the page's tools (beta, off by default). */
+  browserAiTools: ['off', 'on'],
 } as const
 
 type Prefs = typeof PREFS

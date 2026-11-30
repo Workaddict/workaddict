@@ -27,6 +27,7 @@ import { useOpenHelp } from '../features/help/HelpOverlayProvider'
 import { PageErrorBoundary } from './lazyPage'
 import { Tour } from '../features/help/Tour'
 import { Welcome } from '../features/help/Welcome'
+import { BrowserAiChip, BrowserAiTools } from '../ai/BrowserAiTools'
 
 const NAV: { to: string; key: string; icon: IconName; tour: string }[] = [
   { to: '/', key: 'nav.tracker', icon: 'clock', tour: 'nav-tracker' },
@@ -333,6 +334,7 @@ export function Layout() {
           ))}
         </nav>
         <span className="spacer" />
+        <BrowserAiChip />
         <HeaderTimer />
         <ThemeToggle />
         <UserMenu />
@@ -344,6 +346,7 @@ export function Layout() {
         <DataProblemsNotice />
         <RolesHint />
         <StopOnClosePrompt />
+        <BrowserAiTools />
         {/* Keyed by path so an error on one page clears when the user navigates away. */}
         <PageErrorBoundary key={pathname}>
           <Suspense fallback={<Spinner />}>

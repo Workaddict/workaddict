@@ -10,6 +10,8 @@ describe('prefs', () => {
   it('falls back to the first allowed value', () => {
     expect(readPref('entryMode')).toBe('timer')
     expect(readPref('manualTimeInput')).toBe('end')
+    // Browser AI tools (beta) stay off until the user turns them on.
+    expect(readPref('browserAiTools')).toBe('off')
   })
 
   it('remembers a written value', () => {

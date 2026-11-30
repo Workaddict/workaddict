@@ -10,6 +10,7 @@ export const TOPIC_IDS = [
   'team-now',
   'issue-links',
   'connect-ai',
+  'browser-ai',
   'export',
   'clockify-import',
   'time-zone',

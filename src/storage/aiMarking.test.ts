@@ -76,6 +76,35 @@ describe('AI entry marking', () => {
     expect(writeMany.mock.calls.at(-1)?.[1]).toMatch(/\(via claude-code\)$/)
   })
 
+  it('withClient writes as the client over the same store, and leaves the original unmarked', async () => {
+    const { store, app } = await setup()
+    await app.setMarkAiEntries(true)
+    const write = vi.spyOn(store, 'write')
+    const ai = app.withClient('Claude in Chrome')
+
+    const saved = await ai.saveEntry(entry('alice'))
+    expect(saved.addedVia).toBe('Claude in Chrome')
+    expect((write.mock.calls.at(-1) as unknown[] | undefined)?.[2]).toMatch(
+      /\(via Claude in Chrome\)$/,
+    )
+    // Same store: the app's adapter sees the entry at once.
+    const listed = await app.listEntries({
+      from: new Date('2026-09-21T00:00:00Z'),
+      to: new Date('2026-09-22T00:00:00Z'),
+    })
+    expect(listed.map((e) => e.id)).toContain(saved.id)
+
+    const own = await app.saveEntry(entry('alice'))
+    expect(own).not.toHaveProperty('addedVia')
+    expect((write.mock.calls.at(-1) as unknown[] | undefined)?.[2]).not.toMatch(/\(via /)
+  })
+
+  it('withClient keeps the read-only state', async () => {
+    const { app } = await setup()
+    app.readOnly = true
+    expect(app.withClient('x').readOnly).toBe(true)
+  })
+
   it('lets only team leaders change the setting, and keeps it through workspace updates', async () => {
     const { app, opts } = await setup()
     await app.setRole('bob', 'editor')

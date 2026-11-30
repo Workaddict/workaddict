@@ -127,6 +127,13 @@ describe('help search', () => {
     )
   })
 
+  it('finds the browser AI tools topic (beta) in both languages', () => {
+    expect(searchHelp('webmcp', 'en', i18n.getFixedT('en')).map((r) => r.id)).toContain(
+      'browser-ai',
+    )
+    expect(searchHelp('chrome', 'de', t).map((r) => r.id)).toContain('browser-ai')
+  })
+
   it('returns nothing for an empty query', () => {
     expect(searchHelp('  ', 'en', i18n.getFixedT('en'))).toEqual([])
   })

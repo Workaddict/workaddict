@@ -13,7 +13,7 @@ import {
   listTags,
   toolErrorText,
   whoami,
-} from './tools'
+} from '../../src/ai/tools'
 
 import pkg from '../package.json'
 

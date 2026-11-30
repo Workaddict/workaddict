@@ -1,5 +1,6 @@
 import { browserZone, isValidZone } from '../../src/domain/zoneNames'
-import { SCHEMA_VERSION, type Access, type Member } from '../../src/domain/types'
+import { SCHEMA_VERSION } from '../../src/domain/types'
+import type { Session } from '../../src/ai/session'
 import { RepoAdapter } from '../../src/storage/repoAdapter'
 import type { BlobCache } from '../../src/storage/github/blobCache'
 import { GitHubClient } from '../../src/storage/github/client'
@@ -8,14 +9,7 @@ import { GitHubFileStore } from '../../src/storage/github/githubStore'
 import type { FileStore } from '../../src/storage/types'
 import type { Config } from './config'
 
-/** Everything a tool call needs: the signed-in adapter and who is using it. */
-export interface Session {
-  adapter: RepoAdapter
-  me: Member
-  access: Access
-  /** Effective zone for clock times: the team zone, else this machine's zone. */
-  zone(): Promise<string>
-}
+export type { Session }
 
 /** The process lives as long as the AI session, so a plain map is the whole cache. */
 export function memoryBlobCache(): BlobCache {

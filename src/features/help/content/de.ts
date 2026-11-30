@@ -320,6 +320,56 @@ const de: HelpContent = {
     related: ['token', 'tracking'],
     keywords: ['ki', 'ai', 'claude', 'mcp', 'assistent', 'cursor', 'plugin', 'automatisch'],
   },
+  'browser-ai': {
+    summary:
+      'Ein KI-Agent, der deinen Browser steuert, zum Beispiel Claude Code mit Claude in Chrome, kann deine Zeit im offenen Workaddict-Tab eintragen, indem er Funktionen aufruft statt zu klicken. Beta.',
+    sections: [
+      {
+        heading: 'So funktioniert es',
+        blocks: [
+          'Solange die Einstellung an ist, bietet die offene App Tools auf window.workaddict: Projekte, Labels, Einträge und deinen Timer lesen, Einträge anlegen und deinen Timer starten oder stoppen. Wo der Browser WebMCP unterstützt, werden dieselben Tools auch dort angemeldet.',
+          'Der Agent nutzt deine aktuelle Anmeldung. Kein zusätzlicher Token, kein MCP-Server, nichts zu installieren.',
+        ],
+      },
+      {
+        heading: 'Einschalten',
+        blocks: [
+          {
+            steps: [
+              'Einstellungen → KI-Assistenten: „KI-Agenten in diesem Browser Workaddict nutzen lassen“ einschalten.',
+              'Auf „Prompt für Claude kopieren“ klicken, in Claude Code einfügen und deine Aufgabe ergänzen, z. B. „trag 9–12 auf Website ein“.',
+              'Claude arbeitet in deinem offenen Workaddict-Tab. Neue Einträge erscheinen sofort mit einem Hinweis.',
+            ],
+          },
+          { link: '/settings', label: 'Einstellungen öffnen' },
+          'Die Einstellung gilt nur für diesen Browser. Solange sie an ist, zeigt die Kopfzeile „Beta: KI-Tools an“.',
+        ],
+      },
+      {
+        heading: 'Grenzen und Sicherheit',
+        blocks: [
+          'Die Tools können nichts löschen oder archivieren, keinen Timer verwerfen und keine Rollen oder Team-Einstellungen ändern. Überschneidende Einträge werden abgelehnt.',
+          'Jede Änderung nennt den Agenten in der Commit-Nachricht, und KI-Einträge werden gekennzeichnet, wenn die Teamleitung das einschaltet.',
+          {
+            note: 'Solange es an ist, kann jeder KI-Agent und jede Erweiterung mit Zugriff auf diesen Tab deine Daten lesen und in deinem Namen Einträge anlegen. Schalte es aus, wenn du es nicht nutzt, und prüfe, was ein Agent vorschlägt, bevor er speichert.',
+          },
+          'Im Demo-Modus kannst du es ausprobieren, ohne echte Daten zu berühren.',
+        ],
+      },
+    ],
+    related: ['connect-ai', 'tracking'],
+    keywords: [
+      'ki',
+      'ai',
+      'claude',
+      'chrome',
+      'browser',
+      'agent',
+      'webmcp',
+      'erweiterung',
+      'automatisch',
+    ],
+  },
   export: {
     summary: 'Lade die Statistik als Bericht oder Tabelle herunter, oder alle Daten als Sicherung.',
     sections: [

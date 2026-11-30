@@ -2464,6 +2464,18 @@ a.btn {
   font-size: 0.7rem;
   font-weight: 600;
 }
+/* Browser AI tools (beta) are on: a link to the setting in the header. */
+.header-ai-chip {
+  white-space: nowrap;
+  text-decoration: none;
+}
+@media (max-width: 560px) {
+  .header-ai-chip {
+    max-width: 7rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 /* Start page for signed-in users: the hero without the sign-in card. */
 .landing-main-single {
   grid-template-columns: minmax(0, 1fr);

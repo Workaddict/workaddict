@@ -4,6 +4,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { FakeGitHub } from '../../src/storage/github/fakeGitHub'
 import { readConfig } from './config'
 import { connect, ConnectError } from './connect'
+import { TOOL_SPECS } from '../../src/ai/schemas'
 import { createServer, type SessionFactory } from './server'
 
 function fake() {
@@ -45,6 +46,35 @@ describe('MCP server', () => {
       'whoami',
     ])
     expect(names.join(' ')).not.toMatch(/delete|remove|archive|role|zone|discard|stop/)
+  })
+
+  it('describes the same fields as the browser AI tools of the same name', async () => {
+    const client = await clientFor(async () => {
+      throw new Error('unused')
+    })
+    // Field names and required lists, nested; descriptions and the browser-only `client` aside.
+    type Node = { properties?: Record<string, Node>; items?: Node; required?: string[] }
+    const shape = (n: Node | undefined): unknown =>
+      n && {
+        required: [...(n.required ?? [])].sort(),
+        fields: Object.fromEntries(
+          Object.entries(n.properties ?? {})
+            .filter(([k]) => k !== 'client')
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([k, v]) => [k, shape(v.items ?? v)]),
+        ),
+      }
+    const mcp = new Map((await client.listTools()).tools.map((t) => [t.name, t.inputSchema]))
+    const shared = TOOL_SPECS.filter((t) => mcp.has(t.name))
+    expect(shared.map((t) => t.name).sort()).toEqual(
+      ['add_entries', 'get_timer', 'list_entries', 'list_projects', 'list_tags', 'whoami'].sort(),
+    )
+    for (const t of shared) {
+      expect({ tool: t.name, shape: shape(mcp.get(t.name) as Node) }).toEqual({
+        tool: t.name,
+        shape: shape(t.inputSchema as Node),
+      })
+    }
   })
 
   it('signs in with the client name it was initialized with and names it in commits', async () => {

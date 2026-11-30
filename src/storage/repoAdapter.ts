@@ -128,12 +128,22 @@ export class RepoAdapter implements StorageAdapter {
   private readonly client: string | undefined
 
   constructor(
-    store: FileStore,
+    private readonly baseStore: FileStore,
     private readonly identity: Identity,
     opts: RepoAdapterOptions = {},
   ) {
     this.client = opts.client
-    this.store = opts.client ? viaClient(store, opts.client) : store
+    this.store = opts.client ? viaClient(baseStore, opts.client) : baseStore
+  }
+
+  /**
+   * An adapter that writes as the AI assistant `client` over the same store and identity, so it
+   * shares the caches of this one (the web app's browser AI tools use it next to the UI's adapter).
+   */
+  withClient(client: string): RepoAdapter {
+    const other = new RepoAdapter(this.baseStore, this.identity, { client })
+    other.readOnly = this.readOnly
+    return other
   }
 
   dataProblems(): DataProblem[] {

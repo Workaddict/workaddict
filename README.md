@@ -19,7 +19,7 @@ A private, free and simple time tracker for small teams, as an alternative to Cl
 
 - **No server, no cost.** The app is a static website hosted on GitHub Pages.
 - **Your data stays in your own repository.** Every entry, project and tag is stored as a JSON file in a **private GitHub repository** (the "data repo") that you control. The app reads and writes it straight from your browser through the GitHub API.
-- **Features:** a live timer that syncs across devices, manual entries (including overnight ones), projects and tags, statistics with charts, and exports to PDF, Excel (.xlsx), OpenDocument (.ods) and CSV from one Export menu, plus a full JSON backup. Optional AI integration (beta): your own AI assistant (Claude Code and other MCP clients) can set up projects and log your day for you. Team roles (worker, editor, team leader), a live "Team now" view for editors and team leaders, and entries you can edit by clicking a field. Built-in help pages, a guided tour and an Expert mode for fewer hints. English and German UI (switchable on the login page), light and dark themes with a one-click toggle, works on mobile.
+- **Features:** a live timer that syncs across devices, manual entries (including overnight ones), projects and tags, statistics with charts, and exports to PDF, Excel (.xlsx), OpenDocument (.ods) and CSV from one Export menu, plus a full JSON backup. Optional AI integration (beta): your own AI assistant (Claude Code and other MCP clients) can set up projects and log your day for you, and AI agents in your browser can log time in the open app without clicking. Team roles (worker, editor, team leader), a live "Team now" view for editors and team leaders, and entries you can edit by clicking a field. Built-in help pages, a guided tour and an Expert mode for fewer hints. English and German UI (switchable on the login page), light and dark themes with a one-click toggle, works on mobile.
 - **Full history.** Each change is a git commit with a readable message (`entry: add 2h "Fix login" (alice)`), so the data repo doubles as an audit log that you can revert.
 
 Try it without an account at **[workaddict.me](https://workaddict.me)** by clicking **"Try the demo"** on the start page. Demo data stays in memory and is never saved.
@@ -280,12 +280,30 @@ What it does:
 - **Same rules as the app.** The server uses the app's storage code, so roles, validation and conflict handling are identical. It can read and add data, but has no tools to delete or archive anything, change roles or the team time zone. Entries that overlap time you already tracked are refused unless you explicitly allow it.
 - **Visible in the history.** Every commit it makes ends with `(via claude-code)` (the client's name). Team leaders can also turn on **Settings → AI assistants → Mark AI entries** (off by default); new AI entries then show "via Claude Code" in the entry list.
 
+### 8. Optional (beta): AI agents in the browser
+
+For everyone who doesn't want to set up a token and the MCP server: an AI agent that controls your browser (for example **Claude Code with the Claude in Chrome extension**) can work in your open Workaddict tab by calling functions instead of clicking buttons.
+
+1. **Settings → AI assistants**: turn on **Let AI agents in this browser use Workaddict (Beta)**. It is off by default and applies to this browser only. While it is on, the header shows **Beta: AI tools on**.
+2. Click **Copy prompt for Claude**, paste it into Claude Code and add your task, for example "log 9–12 on Website and start a timer for the review".
+3. Claude calls `window.workaddict.describe()` and then the tools, using your current sign-in. New entries appear right away with a notice such as "Claude in Chrome added 2 entries".
+
+| Tool | |
+| --- | --- |
+| `whoami`, `list_projects`, `list_tags`, `list_entries`, `get_timer` | Read, like the MCP tools of the same name |
+| `add_entries` | Entries in one commit; refuses overlaps with tracked time unless `allowOverlap` |
+| `start_timer`, `stop_timer` | Like the timer buttons; a running timer is saved before a new one starts |
+
+Every call takes an optional `client` (the agent's name, e.g. `"Claude in Chrome"`, default `browser-ai`). Commit messages end with it, and it marks AI entries when the team leader turned that on. The same tools are registered through [WebMCP](https://developer.chrome.com/docs/ai/webmcp/imperative-api) in browsers that offer it. There are no tools that delete, archive, discard a timer or change roles or settings. It also works in the demo.
+
+**MCP server or browser?** Use the MCP server (step 7) for Claude Code without a browser, project setup and `/workaddict:log-today`. Use the browser tools when Workaddict is open anyway and you don't want a token or any setup.
+
 ## Help, guided tour and Expert mode
 
 The app explains itself; nothing of this is tracked or sent anywhere.
 
 - **Tips.** Hover, focus or long-press an icon button to see what it does. Words with a dotted underline (data repository, workspace, passphrase, …) explain themselves in one sentence, with a **Learn more** link.
-- **Help pages** at `#/help`, signed in or not, in English and German: token & data repository, workspaces & passphrase, roles, projects & tags, Team now, issue links & project boards, connecting an AI assistant, export & backup, Clockify import, time zone, keyboard shortcuts and a glossary. Complex features have a **?** button next to their heading that opens their topic. Each page ends with "Was this helpful?"; 👎 offers a prefilled question in GitHub Discussions, which you open yourself. The old `#/token-help` address redirects to `#/help/token`.
+- **Help pages** at `#/help`, signed in or not, in English and German: token & data repository, workspaces & passphrase, roles, projects & tags, Team now, issue links & project boards, connecting an AI assistant, AI agents in the browser (beta), export & backup, Clockify import, time zone, keyboard shortcuts and a glossary. Complex features have a **?** button next to their heading that opens their topic. Each page ends with "Was this helpful?"; 👎 offers a prefilled question in GitHub Discussions, which you open yourself. The old `#/token-help` address redirects to `#/help/token`.
 - **Help overlay.** Press <kbd>?</kbd> (outside text fields) or choose **Help** in the avatar menu to search the topics and glossary and see the keyboard shortcuts.
 - **Guided tour.** After the first sign-in on a device, a welcome dialog offers a short tour that points out the timer, the entry list, projects & tags, statistics & export, the workspace chip and the avatar menu. Editors and team leaders also see Team now and the member filter, team leaders also Team & roles. The tour only shows where things are; it never changes data. Members who already have entries older than a week see no dialog, only a one-time notice. On the start page, **Demo with tour** opens the demo with the tour.
 - **First steps.** A card on the Tracker ticks itself off as you track your first time, create a project and a tag, and (owners) invite your team. Hide it any time.
@@ -341,6 +359,7 @@ Read this before you use the app with real data. To report a vulnerability, see 
   - if you used "Remember me" in an earlier version, accept **Protect with a passphrase** so the plaintext token is deleted;
   - if a token leaks, revoke it on GitHub right away.
 - **AI assistant token.** The MCP server (optional, see setup step 7) reads its token from an environment variable or the AI client's configuration file, where it is stored in plain text. Give the assistant its own fine-grained token limited to the data repo, and revoke it on GitHub when you stop using it. The server cannot delete data, and every commit it makes names the assistant.
+- **Browser AI tools (beta).** While **Let AI agents in this browser use Workaddict** is on (setup step 8), any AI agent or browser extension with access to the Workaddict tab can read your data and add entries or start and stop your timer as you, with your role. It is off by default, applies to one browser, can't delete anything and shows a header chip while on. Turn it off when you don't use it.
 - **Content Security Policy.** The production build ships a strict CSP: scripts only from the app's own origin, and network requests only to `https://api.github.com` and, for the one-time Clockify import, `https://*.clockify.me`. Trusted Types are enforced and inline styles are not allowed. Nothing is sent anywhere else: no analytics, no third-party scripts at runtime.
 - **No framing.** The app refuses to run inside another page (clickjacking protection) and offers a link to open it in its own tab.
 - **Repository data is treated as untrusted.** Every file is validated before use. Broken or suspicious records (for example an entry in bob's file that claims to be alice's) are not shown, are listed in a notice, and are kept unchanged when the app writes the file. Files over 2 MB are not loaded.
@@ -368,6 +387,8 @@ npm run preview    # serve the production build (with CSP) locally
 src/
   app/           shell, routing, frame guard, static search pages, project links
   components/    shared UI building blocks
+  ai/            AI tools shared with the MCP server (tools, schemas) and the browser
+                 AI tools (beta: window.workaddict, WebMCP, setting)
   domain/        types, time/duration helpers, month keys (pure, unit-tested)
   storage/       StorageAdapter interface, memory adapter, GitHub adapter
   features/      auth, tracker, workgroups, stats, export, import, data, settings,
@@ -379,7 +400,7 @@ plugin/          Claude Code plugin with the /workaddict:* skills
 scripts/         build and release helpers
 ```
 
-All data access goes through the `StorageAdapter` interface (`src/storage/types.ts`). UI code never calls GitHub directly. That makes it possible to swap the backend later (e.g. for Supabase), and the JSON backup format serves as the migration path. The MCP server reuses the same storage and domain code, so `src/storage` and `src/domain` must not use browser APIs.
+All data access goes through the `StorageAdapter` interface (`src/storage/types.ts`). UI code never calls GitHub directly. That makes it possible to swap the backend later (e.g. for Supabase), and the JSON backup format serves as the migration path. The MCP server reuses the same storage and domain code, so `src/storage`, `src/domain` and the shared `src/ai/tools.ts`, `session.ts` and `schemas.ts` must not use browser APIs.
 
 ### Versions and releases
 

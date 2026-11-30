@@ -12,7 +12,7 @@ import {
   toolErrorText,
   whoami,
   ToolError,
-} from './tools'
+} from '../../src/ai/tools'
 
 const web = { id: 'p1', name: 'Website', color: '#4f46e5', archived: false, repos: ['acme/web'] }
 

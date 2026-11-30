@@ -1,4 +1,8 @@
-import { Link } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { AI_SECTION_ID } from '../../ai/BrowserAiTools'
+import { setBrowserAiTools, useBrowserAiTools } from '../../ai/setting'
+import { CopyText } from '../../components/CopyText'
 import { useToast } from '../../components/Toasts'
 import { useI18n } from '../../i18n'
 import { useSessionData } from '../auth/AuthContext'
@@ -17,9 +21,14 @@ export function AiSection() {
   const marking = workspace?.markAiEntries === true
   const canSet = access.can('setAiMarking') && !adapter.readOnly
   const set = useSetMarkAiEntries({ onError })
+  const ref = useRef<HTMLElement>(null)
+  const scrollTo = (useLocation().state as { scrollTo?: string } | null)?.scrollTo
+  useEffect(() => {
+    if (scrollTo === AI_SECTION_ID) ref.current?.scrollIntoView({ block: 'start' })
+  }, [scrollTo])
 
   return (
-    <section className="section">
+    <section className="section" id={AI_SECTION_ID} ref={ref}>
       <div className="head-with-help">
         <h2>
           {t('ai.title')} <span className="chip chip-beta">{t('ai.beta')}</span>
@@ -48,6 +57,7 @@ export function AiSection() {
             </span>
           </div>
         </div>
+        <BrowserAiRow />
         <div className="settings-row">
           <span className="muted small">{t('ai.connectHint')}</span>
           <Link to="/connect-ai" className="btn">
@@ -56,5 +66,39 @@ export function AiSection() {
         </div>
       </div>
     </section>
+  )
+}
+
+/** Per-browser opt-in for the browser AI tools (beta), with a prompt to hand to Claude Code. */
+function BrowserAiRow() {
+  const { t } = useI18n()
+  const toast = useToast()
+  const on = useBrowserAiTools()
+  const url = `${window.location.origin}${window.location.pathname}`
+  return (
+    <div className="settings-row">
+      <div className="stack" style={{ gap: 6 }}>
+        <div className="head-with-help">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={on}
+              onChange={(e) => {
+                setBrowserAiTools(e.target.checked)
+                toast.info(e.target.checked ? t('ai.browser.on') : t('ai.browser.off'))
+              }}
+            />
+            <span>
+              {t('ai.browser.toggle')} <span className="chip chip-beta">{t('ai.beta')}</span>
+            </span>
+          </label>
+          <HelpButton topic="browser-ai" />
+        </div>
+        <span className="muted small">{t('ai.browser.hint')}</span>
+        {on && (
+          <CopyText text={t('ai.browser.prompt', { url })} label={t('ai.browser.copyPrompt')} />
+        )}
+      </div>
+    </div>
   )
 }

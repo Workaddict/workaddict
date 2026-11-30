@@ -19,6 +19,7 @@ const help: Resources['help'] = {
     'team-now': 'Team jetzt',
     'issue-links': 'Issue-Links & Project-Boards',
     'connect-ai': 'KI-Assistent verbinden',
+    'browser-ai': 'KI-Agenten im Browser (Beta)',
     export: 'Export & Sicherung',
     'clockify-import': 'Import aus Clockify',
     'time-zone': 'Zeitzone',

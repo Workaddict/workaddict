@@ -19,6 +19,7 @@ const help = {
     'team-now': 'Team now',
     'issue-links': 'Issue links & project boards',
     'connect-ai': 'Connecting an AI assistant',
+    'browser-ai': 'AI agents in the browser (Beta)',
     export: 'Export & backup',
     'clockify-import': 'Importing from Clockify',
     'time-zone': 'Time zone',

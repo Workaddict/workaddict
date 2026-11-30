@@ -298,6 +298,46 @@ const en: HelpContent = {
     related: ['token', 'tracking'],
     keywords: ['ai', 'claude', 'mcp', 'assistant', 'cursor', 'plugin', 'log today', 'automation'],
   },
+  'browser-ai': {
+    summary:
+      'An AI agent that controls your browser, such as Claude Code with Claude in Chrome, can log your time in the open Workaddict tab by calling functions instead of clicking. Beta.',
+    sections: [
+      {
+        heading: 'How it works',
+        blocks: [
+          'While the setting is on, the open app offers tools on window.workaddict: read projects, tags, entries and your timer, add entries, and start or stop your timer. Where the browser supports WebMCP, the same tools are registered there too.',
+          'The agent uses your current sign-in. No extra token, no MCP server, nothing to install in Workaddict.',
+        ],
+      },
+      {
+        heading: 'Turning it on',
+        blocks: [
+          {
+            steps: [
+              'Settings → AI assistants: turn on “Let AI agents in this browser use Workaddict”.',
+              'Click “Copy prompt for Claude”, paste it into Claude Code and add your task, e.g. “log 9–12 on Website”.',
+              'Claude works in your open Workaddict tab. New entries appear right away with a notice.',
+            ],
+          },
+          { link: '/settings', label: 'Open Settings' },
+          'The setting applies to this browser only. While it is on, the header shows “Beta: AI tools on”.',
+        ],
+      },
+      {
+        heading: 'Limits and safety',
+        blocks: [
+          'The tools cannot delete or archive anything, discard a timer, or change roles or team settings. Overlapping entries are refused.',
+          'Every change names the agent in the commit message, and AI entries are marked when the team leader turns that on.',
+          {
+            note: 'While it is on, any AI agent or extension with access to this tab can read your data and add entries as you. Turn it off when you do not use it, and check what an agent proposes before it saves.',
+          },
+          'In demo mode you can try it without touching real data.',
+        ],
+      },
+    ],
+    related: ['connect-ai', 'tracking'],
+    keywords: ['ai', 'claude', 'chrome', 'browser', 'agent', 'webmcp', 'extension', 'automation'],
+  },
   export: {
     summary: 'Download statistics as a report or spreadsheet, or all data as a backup.',
     sections: [

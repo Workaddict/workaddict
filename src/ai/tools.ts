@@ -1,12 +1,7 @@
-import { isNameTaken, newId } from '../../src/domain/ids'
-import {
-  boardUrl,
-  parseIssueInput,
-  parseRepoInput,
-  MAX_PROJECT_REPOS,
-} from '../../src/domain/issueRef'
-import { nextProjectColor } from '../../src/domain/projectColor'
-import { durationMs, localDateTime, MAX_ENTRY_MS } from '../../src/domain/time'
+import { isNameTaken, newId } from '../domain/ids'
+import { boardUrl, parseIssueInput, parseRepoInput, MAX_PROJECT_REPOS } from '../domain/issueRef'
+import { nextProjectColor } from '../domain/projectColor'
+import { durationMs, localDateTime, MAX_ENTRY_MS } from '../domain/time'
 import {
   PROJECT_COLORS,
   type Project,
@@ -14,10 +9,10 @@ import {
   type Tag,
   type TimeEntry,
   type Workspace,
-} from '../../src/domain/types'
-import { endOfDay, format, fromDateKey } from '../../src/domain/zoned'
-import { isStorageError } from '../../src/storage/errors'
-import type { Session } from './connect'
+} from '../domain/types'
+import { endOfDay, format, fromDateKey } from '../domain/zoned'
+import { isStorageError } from '../storage/errors'
+import type { Session } from './session'
 
 /** A tool failure the AI should see as is (no stack trace, no internals). */
 export class ToolError extends Error {}
@@ -280,6 +275,46 @@ interface Conflict {
   with: { id?: string; start: string; end: string; description: string }
 }
 
+interface FieldInput {
+  description?: string
+  projectId?: string | null
+  tagIds?: string[]
+  issueRef?: string
+}
+
+/** Checks project, tags and issue against the workspace; `at` prefixes every error. */
+function checkFields(ws: Workspace, input: FieldInput, at = '') {
+  const projectId = input.projectId ?? null
+  const project = projectId ? ws.projects.find((p) => p.id === projectId) : undefined
+  if (projectId && !project) throw new ToolError(`${at}no project with id ${projectId}`)
+  for (const id of input.tagIds ?? []) {
+    if (!ws.tags.some((t) => t.id === id)) throw new ToolError(`${at}no tag with id ${id}`)
+  }
+  let issueRef: string | undefined
+  if (input.issueRef?.trim()) {
+    const r = parseIssueInput(input.issueRef, project)
+    if (!r.ok) {
+      const why = {
+        format: 'is not an issue reference',
+        noRepo: 'needs owner/repo#number (the project has no linked repository)',
+        boardNoRepo:
+          'needs owner/repo#number or a board card link (the project links a board, but no repository)',
+        boardLink: 'is a board link, not a card link; open the card and use its URL',
+        unknownRepo: 'names no repository linked to the project; use owner/repo#number',
+        ambiguousRepo: 'matches several linked repositories; use owner/repo#number',
+      }[r.reason]
+      throw new ToolError(`${at}"${input.issueRef}" ${why}`)
+    }
+    issueRef = r.ref ?? undefined
+  }
+  return {
+    description: (input.description ?? '').trim(),
+    projectId,
+    tagIds: input.tagIds ?? [],
+    ...(issueRef ? { issueRef } : {}),
+  }
+}
+
 function overlaps(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
   return a.start < b.end && b.start < a.end
 }
@@ -306,40 +341,15 @@ export async function addEntries(
     if (end.getTime() - start.getTime() > MAX_ENTRY_MS) {
       throw new ToolError(`${at}: an entry can be at most 24 hours long`)
     }
-    const projectId = input.projectId ?? null
-    const project = projectId ? ws.projects.find((p) => p.id === projectId) : undefined
-    if (projectId && !project) throw new ToolError(`${at}: no project with id ${projectId}`)
-    for (const id of input.tagIds ?? []) {
-      if (!ws.tags.some((t) => t.id === id)) throw new ToolError(`${at}: no tag with id ${id}`)
-    }
-    let issueRef: string | undefined
-    if (input.issueRef?.trim()) {
-      const r = parseIssueInput(input.issueRef, project)
-      if (!r.ok) {
-        const why = {
-          format: 'is not an issue reference',
-          noRepo: 'needs owner/repo#number (the project has no linked repository)',
-          boardNoRepo:
-            'needs owner/repo#number or a board card link (the project links a board, but no repository)',
-          boardLink: 'is a board link, not a card link; open the card and use its URL',
-          unknownRepo: 'names no repository linked to the project; use owner/repo#number',
-          ambiguousRepo: 'matches several linked repositories; use owner/repo#number',
-        }[r.reason]
-        throw new ToolError(`${at}: "${input.issueRef}" ${why}`)
-      }
-      issueRef = r.ref ?? undefined
-    }
+    const fields = checkFields(ws, input, `${at}: `)
     const entry: TimeEntry = {
       id: newId(),
       login: input.login?.trim() || s.me.login,
       start: start.toISOString(),
       end: end.toISOString(),
-      description: input.description.trim(),
-      projectId,
-      tagIds: input.tagIds ?? [],
       createdAt: now,
       updatedAt: now,
-      ...(issueRef ? { issueRef } : {}),
+      ...fields,
     }
     return { entry, start, end }
   })
@@ -391,4 +401,32 @@ export async function addEntries(
 
   const saved = await s.adapter.saveEntries(prepared.map((p) => p.entry))
   return { saved: saved.map((e) => entryView(e, ws, zone)), conflicts: [] }
+}
+
+// ---- timer -------------------------------------------------------------------
+
+/** Starts the user's timer as the timer button does; a running timer is saved first. */
+export async function startTimer(s: Session, args: FieldInput) {
+  const [ws, zone] = await Promise.all([s.adapter.getWorkspace(), s.zone()])
+  const fields = checkFields(ws, args)
+  const { timer, stopped } = await s.adapter.startTimer(fields)
+  return {
+    timer: timerView(timer, zone),
+    stopped: stopped ? entryView(stopped, ws, zone) : null,
+  }
+}
+
+/** Stops the user's timer and saves it as an entry; `end` defaults to now. */
+export async function stopTimer(s: Session, args: { end?: string }) {
+  const zone = await s.zone()
+  const given = args.end?.trim() ? parseTime(args.end, zone) : null
+  const timer = await s.adapter.getTimer()
+  if (!timer) return { saved: null, note: 'No timer is running.' }
+  if (given && given <= new Date(timer.start)) {
+    throw new ToolError('end must be after the timer start')
+  }
+  const end = given ?? new Date()
+  const saved = await s.adapter.stopTimer(end)
+  if (!saved) return { saved: null, note: 'No timer is running.' }
+  return { saved: entryView(saved, await s.adapter.getWorkspace(), zone) }
 }

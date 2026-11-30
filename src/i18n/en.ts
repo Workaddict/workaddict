@@ -752,7 +752,8 @@ const en = {
     pluginText: 'Install the Workaddict plugin in Claude Code:',
     copyPlugin: 'Copy install command',
     useText: 'Then use:',
-    logToday: 'suggests entries for what you did with Claude today, and saves them once you confirm',
+    logToday:
+      'suggests entries for what you did with Claude today, and saves them once you confirm',
     newProject: 'sets up projects, linked repositories and tags from your description',
     withoutPlugin: 'Without the plugin: add only the MCP server',
     copyCommand: 'Copy command',
@@ -783,6 +784,23 @@ const en = {
     markOff: 'New AI entries are no longer marked',
     connectHint: 'Let Claude Code or another AI assistant create projects and log your work.',
     connect: 'Connect AI',
+    browser: {
+      toggle: 'Let AI agents in this browser use Workaddict',
+      hint: 'An AI agent that controls this browser (for example Claude Code with Claude in Chrome) can read your projects and entries, add entries and start or stop your timer by calling functions instead of clicking. Only in this browser, and nothing can be deleted.',
+      on: 'AI agents in this browser can now use Workaddict',
+      off: 'AI agents in this browser can no longer use Workaddict',
+      copyPrompt: 'Copy prompt for Claude',
+      prompt:
+        'Use Claude in Chrome to work in my open Workaddict tab ({{url}}). Do not click the UI: call the functions on window.workaddict with your JavaScript tool, starting with await window.workaddict.describe(), and pass client: "Claude in Chrome" in every call. Show me the entries before you add them. Task: ',
+      chip: 'Beta: AI tools on',
+      chipTip: 'AI agents in this browser can use Workaddict. Change in Settings.',
+      note: 'This page offers AI tools (beta): AI agents can call await window.workaddict.describe() instead of clicking.',
+      added_one: '{{client}} added {{count}} entry',
+      added_other: '{{client}} added {{count}} entries',
+      overlap: '{{client}} tried to add entries that overlap tracked time; nothing was saved',
+      started: '{{client}} started your timer',
+      stopped: '{{client}} stopped your timer',
+    },
   },
   issue: {
     label: 'Issue',
@@ -903,7 +921,8 @@ const en = {
     chartHours: 'Tracked time',
     chartShare: 'Share by project',
     empty: 'No entries match the selected filters.',
-    emptyHint: 'Statistics show the time tracked in the selected period, for the chosen members, projects and tags.',
+    emptyHint:
+      'Statistics show the time tracked in the selected period, for the chosen members, projects and tags.',
     emptyAction: 'Pick another period',
     details: 'Entries',
     date: 'Date',
