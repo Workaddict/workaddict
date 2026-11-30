@@ -34,6 +34,7 @@
 - [x] 5.1 Setup wizard: replace the token approval and owner-token steps with "Install the Workaddict app" on all three paths, update the comparison text and step ids (`install`); verify with `onboardingPages.test.tsx` updated for every `team-onboarding` scenario
 - [x] 5.2 Join flow: sign-in step with "Sign in with GitHub" and preselected repository, token link as an alternative, no classic token warning for `kind=user`; verify with the join scenarios in `onboardingPages.test.tsx`
 - [x] 5.3 Setup check at sign-in: `appNotInstalled` links back to the install step; verify with a test
+- [x] 5.4 Owner notice on the tracker for token workspaces (install the app so the team can sign in with GitHub), dismissible per repository; verify with `GitHubAppNotice.test.tsx`
 
 ## 6. Docs
 

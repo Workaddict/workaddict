@@ -614,6 +614,12 @@ const en = {
     addWithStored: 'Add {{repo}} with your GitHub sign-in',
     replaceText:
       'This workspace uses your GitHub sign-in. Sign in again to repair it and every other workspace that uses it.',
+    ownerNotice: {
+      title: 'New: your team can sign in with GitHub.',
+      text: 'Install the Workaddict app once for {{repo}} (choose “Only select repositories”). Then everyone in your team signs in with “Sign in with GitHub” and nobody needs a token any more.',
+      install: 'Install the app',
+      dismiss: 'Hide this notice',
+    },
   },
   fix: {
     title: 'Sign-in did not work',

@@ -645,6 +645,12 @@ const de: Resources = {
     addWithStored: '{{repo}} mit deiner GitHub-Anmeldung hinzufügen',
     replaceText:
       'Dieser Arbeitsbereich nutzt deine GitHub-Anmeldung. Melde dich erneut an, um ihn und alle anderen Arbeitsbereiche damit zu reparieren.',
+    ownerNotice: {
+      title: 'Neu: Dein Team kann sich mit GitHub anmelden.',
+      text: 'Installiere die Workaddict-App einmal für {{repo}} („Only select repositories“ wählen). Danach meldet sich dein ganzes Team mit „Mit GitHub anmelden“ an, und niemand braucht mehr ein Token.',
+      install: 'App installieren',
+      dismiss: 'Hinweis ausblenden',
+    },
   },
   fix: {
     title: 'Anmeldung hat nicht geklappt',

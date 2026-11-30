@@ -9,6 +9,7 @@ import { TeamNow } from './TeamNow'
 import { TimerBar } from './TimerBar'
 import { usePref } from '../../prefs'
 import { UtcZoneNotice } from './UtcZoneNotice'
+import { GitHubAppNotice } from './GitHubAppNotice'
 import { FirstSteps } from '../help/FirstSteps'
 
 /** Consecutive months without new entries after which "load older" gives up. */
@@ -81,6 +82,7 @@ export function TrackerPage() {
   return (
     <>
       <UtcZoneNotice />
+      <GitHubAppNotice />
       {!query.isPending && (
         <FirstSteps hasOwnEntry={(all ?? []).some((e) => e.login === user.login)} />
       )}

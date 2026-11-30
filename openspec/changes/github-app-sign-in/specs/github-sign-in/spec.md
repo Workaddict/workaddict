@@ -72,3 +72,14 @@ When GitHub rejects a stored `app` token, the app SHALL mark it "Token rejected"
 #### Scenario: Authorization revoked on GitHub
 - **WHEN** the user revoked the Workaddict app in their GitHub settings and opens the app
 - **THEN** the workspaces using the app token are marked "Token rejected", and signing in with GitHub again clears the mark for all of them
+
+### Requirement: Owner notice for token workspaces
+When the build has the Workaddict GitHub App, the tracker SHALL show the owner of a workspace that is signed in with a personal token a notice that the team can sign in with GitHub once the Workaddict app is installed for the data repository, with a button to the app's installation page for the repository owner. The notice SHALL NOT be shown to members who are not owners or to GitHub sign-ins, and SHALL stay hidden for that repository on this device once dismissed.
+
+#### Scenario: Owner with a personal token
+- **WHEN** the owner of `acme/time-data` opens the tracker signed in with a fine-grained token
+- **THEN** the tracker shows the notice with an "Install the app" button to the Workaddict app's installation page
+
+#### Scenario: Notice dismissed
+- **WHEN** the owner hides the notice
+- **THEN** it is not shown again for `acme/time-data` on this device
