@@ -12,6 +12,7 @@ const matrix: [Action, Record<Role, boolean>][] = [
   ['setAiMarking', { worker: false, editor: false, leader: true }],
   ['viewLiveActivity', { worker: false, editor: true, leader: true }],
   ['stopOthersTimer', { worker: false, editor: true, leader: true }],
+  ['filterByMember', { worker: false, editor: false, leader: true }],
   ['assignRoles', { worker: false, editor: false, leader: false }],
 ]
 

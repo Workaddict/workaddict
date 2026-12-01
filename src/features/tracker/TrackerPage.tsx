@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, Spinner } from '../../components/bits'
 import { useI18n } from '../../i18n'
 import { useSessionData } from '../auth/AuthContext'
-import { useAccess, useEntries } from '../data/hooks'
+import { useAccess, useEntries, useMembers } from '../data/hooks'
 import { EntryList } from './EntryList'
 import { TeamNow } from './TeamNow'
 import { TimerBar } from './TimerBar'
@@ -20,6 +20,10 @@ export function TrackerPage() {
   const { user } = useSessionData()
   const access = useAccess()
   const [who, setWho] = usePref('entryFilter')
+  // A single other member whose entries a team leader looks at; not remembered across visits.
+  const [member, setMember] = useState<string | null>(null)
+  const canFilterMember = access.can('filterByMember')
+  const shownMember = canFilterMember ? member : null
   const [months, setMonths] = useState(1)
 
   const range = useMemo(() => {
@@ -32,9 +36,23 @@ export function TrackerPage() {
   const query = useEntries(range)
   const all = query.data
   const entries = useMemo(
-    () => (all ?? []).filter((e) => who === 'everyone' || e.login === user.login),
-    [all, who, user.login],
+    () =>
+      (all ?? []).filter((e) =>
+        shownMember !== null
+          ? e.login === shownMember
+          : who === 'everyone' || e.login === user.login,
+      ),
+    [all, who, shownMember, user.login],
   )
+  const members = useMembers({ enabled: canFilterMember })
+  // Current members plus anyone with loaded entries (e.g. former members), without the viewer.
+  const memberLogins = useMemo(() => {
+    const logins = new Set((members.data ?? []).map((m) => m.login))
+    for (const e of all ?? []) logins.add(e.login)
+    if (shownMember !== null) logins.add(shownMember)
+    logins.delete(user.login)
+    return [...logins].sort((a, b) => a.localeCompare(b))
+  }, [members.data, all, shownMember, user.login])
 
   // Auto-load older months when the end of the list scrolls into view. One load keeps stepping
   // back past empty months until new visible entries appear, so a single click always shows
@@ -62,6 +80,11 @@ export function TrackerPage() {
   }, [all, entries.length, query.isFetching])
   const showWho = (next: 'me' | 'everyone') => {
     setWho(next)
+    setMember(null)
+    setExhausted(false)
+  }
+  const pickMember = (login: string) => {
+    setMember(login === '' ? null : login)
     setExhausted(false)
   }
 
@@ -91,13 +114,36 @@ export function TrackerPage() {
 
       <div className="page-head">
         <h1>{t('nav.tracker')}</h1>
-        <div className="segmented" role="group" data-tour="filter">
-          <button aria-pressed={who === 'me'} onClick={() => showWho('me')}>
-            {t('entries.me')}
-          </button>
-          <button aria-pressed={who === 'everyone'} onClick={() => showWho('everyone')}>
-            {t('entries.everyone')}
-          </button>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-tour="filter">
+          <div className="segmented" role="group">
+            <button
+              aria-pressed={shownMember === null && who === 'me'}
+              onClick={() => showWho('me')}
+            >
+              {t('entries.me')}
+            </button>
+            <button
+              aria-pressed={shownMember === null && who === 'everyone'}
+              onClick={() => showWho('everyone')}
+            >
+              {t('entries.everyone')}
+            </button>
+          </div>
+          {canFilterMember && (
+            <select
+              className="select"
+              aria-label={t('entries.memberFilter')}
+              value={shownMember ?? ''}
+              onChange={(e) => pickMember(e.target.value)}
+            >
+              <option value="">{t('entries.chooseMember')}</option>
+              {memberLogins.map((login) => (
+                <option key={login} value={login}>
+                  {login}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
@@ -107,17 +153,21 @@ export function TrackerPage() {
         <>
           {entries.length === 0 && !query.isFetching ? (
             <div className="card" data-tour="entries">
-              <EmptyState
-                title={t('entries.empty')}
-                hint={t('entries.emptyHint')}
-                action={{
-                  label: t('entries.emptyAction'),
-                  onClick: () => document.querySelector<HTMLInputElement>('.desc-input')?.focus(),
-                }}
-              />
+              {shownMember !== null ? (
+                <EmptyState title={t('entries.memberEmpty', { login: shownMember })} />
+              ) : (
+                <EmptyState
+                  title={t('entries.empty')}
+                  hint={t('entries.emptyHint')}
+                  action={{
+                    label: t('entries.emptyAction'),
+                    onClick: () => document.querySelector<HTMLInputElement>('.desc-input')?.focus(),
+                  }}
+                />
+              )}
             </div>
           ) : (
-            <EntryList entries={entries} showMember={who === 'everyone'} />
+            <EntryList entries={entries} showMember={shownMember === null && who === 'everyone'} />
           )}
           <div ref={sentinel} className="center" style={{ padding: 8 }}>
             {query.isFetching ? (

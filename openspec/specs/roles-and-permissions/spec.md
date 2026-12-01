@@ -44,6 +44,7 @@ The system SHALL grant permissions by effective role as follows, and SHALL hide 
 | Set the team time zone | no | no | yes |
 | Turn AI entry marking on or off | no | no | yes |
 | Shift entry times | no | no | yes |
+| Filter the entry list to one member | no | no | yes |
 | Assign roles | owner only | owner only | owner only |
 
 #### Scenario: Worker cannot manage projects

@@ -164,7 +164,7 @@ const help = {
       },
       filter: {
         title: 'Me or everyone',
-        body: 'Switch between your own entries and those of the whole team.',
+        body: 'Switch between your own entries and those of the whole team. Team leaders can also pick one member to see only their entries.',
       },
       teamNow: {
         title: 'Team now',

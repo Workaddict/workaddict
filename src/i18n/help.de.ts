@@ -168,7 +168,7 @@ const help: Resources['help'] = {
       },
       filter: {
         title: 'Ich oder alle',
-        body: 'Wechsle zwischen deinen eigenen Einträgen und denen des ganzen Teams.',
+        body: 'Wechsle zwischen deinen eigenen Einträgen und denen des ganzen Teams. Die Teamleitung kann auch ein einzelnes Mitglied wählen und nur dessen Einträge sehen.',
       },
       teamNow: {
         title: 'Team jetzt',

@@ -91,7 +91,7 @@ The system SHALL let a user edit all fields of and delete their own entries, SHA
 - **THEN** the entry is saved in `bob`'s entry file, keeps `bob` as its member, and the commit message names both `bob` and the editor
 
 ### Requirement: Entry list
-The system SHALL show time entries grouped by day, newest first, with each day's total, and each entry's description, project (with color), tags, member, time range, and duration; the list SHALL default to the current user's entries with a filter to show all members.
+The system SHALL show time entries grouped by day, newest first, with each day's total, and each entry's description, project (with color), tags, member, time range, and duration; the list SHALL default to the current user's entries with a filter to show all members. Team leaders SHALL additionally be able to pick one other member and see only that member's entries; this choice SHALL NOT be remembered across visits.
 
 #### Scenario: Daily grouping
 - **WHEN** the user has three entries today and two yesterday
@@ -100,6 +100,14 @@ The system SHALL show time entries grouped by day, newest first, with each day's
 #### Scenario: Show all members
 - **WHEN** the user switches the member filter to "Everyone"
 - **THEN** the list includes entries of all members, each labeled with the member's avatar and login
+
+#### Scenario: Team leader shows one member
+- **WHEN** a team leader picks `bob` in the member filter
+- **THEN** the list shows only `bob`'s entries, and switching back to "Me" or "Everyone" clears the choice
+
+#### Scenario: No member filter for workers and editors
+- **WHEN** a worker or editor opens the entry list
+- **THEN** no single-member filter is shown
 
 #### Scenario: Load older entries
 - **WHEN** the user scrolls to the end of the list

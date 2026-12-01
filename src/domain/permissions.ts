@@ -10,6 +10,7 @@ export type Action =
   | 'setAiMarking'
   | 'viewLiveActivity'
   | 'stopOthersTimer'
+  | 'filterByMember'
   | 'assignRoles'
 
 const RANK: Record<Role, number> = { worker: 0, editor: 1, leader: 2 }
@@ -24,6 +25,7 @@ const MIN_ROLE: Record<Exclude<Action, 'assignRoles'>, Role> = {
   setAiMarking: 'leader',
   viewLiveActivity: 'editor',
   stopOthersTimer: 'editor',
+  filterByMember: 'leader',
 }
 
 export function isRole(value: unknown): value is Role {

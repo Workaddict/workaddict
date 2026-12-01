@@ -45,12 +45,13 @@ export function useWorkspace() {
   return useQuery({ queryKey: keys.workspace, queryFn: () => adapter.getWorkspace() })
 }
 
-export function useMembers() {
+export function useMembers({ enabled = true }: { enabled?: boolean } = {}) {
   const { adapter } = useSessionData()
   return useQuery({
     queryKey: keys.members,
     queryFn: () => adapter.listMembers(),
     staleTime: 5 * 60_000,
+    enabled,
   })
 }
 
