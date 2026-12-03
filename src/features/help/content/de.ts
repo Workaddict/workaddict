@@ -107,13 +107,13 @@ const de: HelpContent = {
   },
   workspaces: {
     summary:
-      'Ein Arbeitsbereich ist ein Daten-Repository, das mit seinem Token auf diesem Gerät gespeichert ist. Mit mehreren Arbeitsbereichen wechselst du mit einem Klick zwischen Teams.',
+      'Ein Arbeitsbereich ist ein Daten-Repository, das mit deiner Anmeldung auf diesem Gerät gespeichert ist. Mit mehreren Arbeitsbereichen wechselst du mit einem Klick zwischen Teams.',
     sections: [
       {
         heading: 'Arbeitsbereich speichern',
         blocks: [
-          'Melde dich auf der Anmeldeseite an („Anmelden“ oben auf der Startseite). Mit „Auf diesem Gerät angemeldet bleiben“ wird das Token verschlüsselt in diesem Browser gespeichert, und die App öffnet deinen Arbeitsbereich beim nächsten Mal ohne Nachfrage.',
-          'Ohne diese Option bist du nur in diesem Tab angemeldet und gibst das Token beim nächsten Mal erneut ein.',
+          'Melde dich auf der Anmeldeseite an („Anmelden“ oben auf der Startseite). Mit „Auf diesem Gerät angemeldet bleiben“ wird deine Anmeldung verschlüsselt in diesem Browser gespeichert, und die App öffnet deinen Arbeitsbereich beim nächsten Mal ohne Nachfrage.',
+          'Ohne diese Option bist du nur in diesem Tab angemeldet und meldest dich beim nächsten Mal neu an.',
           {
             note: 'Wer dasselbe Browserprofil nutzt, kann deine gespeicherten Arbeitsbereiche öffnen. Auf einem gemeinsam genutzten Computer lass „Angemeldet bleiben“ aus oder setze ein Passwort.',
           },
@@ -124,7 +124,7 @@ const de: HelpContent = {
         blocks: [
           'Einstellungen → Arbeitsbereiche → „Mit Passwort sperren“ lässt die App bei jedem Besuch nach einem Passwort fragen. Das ist für Computer gedacht, die auch andere nutzen.',
           {
-            note: 'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, setzt du die Arbeitsbereiche auf diesem Gerät zurück und gibst deine Tokens erneut ein. Auf GitHub ändert sich nichts.',
+            note: 'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, setzt du die Arbeitsbereiche auf diesem Gerät zurück und meldest dich neu an. Auf GitHub ändert sich nichts.',
           },
           'An derselben Stelle kannst du das Passwort ändern oder entfernen. „Sperren“ im Avatar-Menü (nur mit Passwort) schließt die Arbeitsbereiche in allen offenen Tabs.',
         ],
@@ -313,6 +313,9 @@ const de: HelpContent = {
       {
         heading: 'So funktioniert es',
         blocks: [
+          {
+            note: 'Noch nicht verfügbar: Das Paket workaddict-mcp ist noch nicht auf npm veröffentlicht. KI-Agenten im Browser gehen schon.',
+          },
           'Der Assistent startet den Workaddict-MCP-Server auf deinem Rechner mit einem eigenen Token. Workaddict hat keinen Server und sieht keinen KI-Schlüssel.',
           'Vorgeschlagene Einträge werden erst gespeichert, wenn du sie bestätigst.',
         ],
@@ -332,7 +335,7 @@ const de: HelpContent = {
         ],
       },
     ],
-    related: ['token', 'tracking'],
+    related: ['browser-ai', 'token', 'tracking'],
     keywords: ['ki', 'ai', 'claude', 'mcp', 'assistent', 'cursor', 'plugin', 'automatisch'],
   },
   'browser-ai': {
@@ -343,7 +346,7 @@ const de: HelpContent = {
         heading: 'So funktioniert es',
         blocks: [
           'Solange die Einstellung an ist, bietet die offene App Tools auf window.workaddict: Projekte, Labels, Einträge und deinen Timer lesen, Einträge anlegen und deinen Timer starten oder stoppen. Wo der Browser WebMCP unterstützt, werden dieselben Tools auch dort angemeldet.',
-          'Der Agent nutzt deine aktuelle Anmeldung. Kein zusätzlicher Token, kein MCP-Server, nichts zu installieren.',
+          'Der Agent nutzt deine aktuelle Anmeldung. Kein zusätzliches Token, kein MCP-Server, nichts zu installieren.',
         ],
       },
       {

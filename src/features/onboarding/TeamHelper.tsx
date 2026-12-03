@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CopyText } from '../../components/CopyText'
+import { githubAppEnabled } from '../../config/github'
 import { useI18n } from '../../i18n'
 import { parseRepo } from '../../storage'
 import { useSessionData } from '../auth/AuthContext'
@@ -18,6 +19,7 @@ export function TeamHelper() {
   const { t } = useI18n()
   const { session } = useSessionData()
   const access = useAccess()
+  const app = githubAppEnabled()
   const [users, setUsers] = useState('')
   const parsed = session.mode === 'github' ? parseRepo(session.repo) : null
   if (session.mode !== 'github' || !session.ownerType || !access.owner || !parsed) return null
@@ -34,7 +36,14 @@ export function TeamHelper() {
             <p>{t('onboarding.team.personalText', { repo: `${org}/${repo}` })}</p>
             <CopyText text={link} label={t('onboarding.setup.copyLink')} visible />
             <CopyText
-              text={inviteMessage(t, { link, org, repo, approvalRequired: false, kind: 'user' })}
+              text={inviteMessage(t, {
+                link,
+                org,
+                repo,
+                approvalRequired: false,
+                kind: 'user',
+                app,
+              })}
               label={t('onboarding.setup.copyMessage')}
               visible
               multiline
@@ -65,7 +74,7 @@ export function TeamHelper() {
           <p>{t('onboarding.team.text', { org })}</p>
           <CopyText text={link} label={t('onboarding.setup.copyLink')} visible />
           <CopyText
-            text={inviteMessage(t, { link, org, repo, approvalRequired: false })}
+            text={inviteMessage(t, { link, org, repo, approvalRequired: false, app })}
             label={t('onboarding.setup.copyMessage')}
             visible
             multiline
@@ -88,7 +97,7 @@ export function TeamHelper() {
           </details>
         </div>
         <div className="settings-row stack ob-team">
-          <p>{t('onboarding.team.pendingText')}</p>
+          <p>{t(app ? 'onboarding.team.pendingTextApp' : 'onboarding.team.pendingText')}</p>
           <GitHubLink
             href={githubLinks.pendingTokens(org)}
             menu={t('onboarding.menu.pendingTokens')}

@@ -54,7 +54,7 @@ const en = {
     classicTokenLink: 'Create a fine-grained token',
     submit: 'Sign in',
     checking: 'Checking…',
-    sessionExpired: 'Your session has expired or the token was revoked. Please sign in again.',
+    sessionExpired: 'Your session has expired or was revoked on GitHub. Please sign in again.',
     setupPrompt: 'No data repository yet?',
     setupLink: 'Start the setup',
     errors: {
@@ -119,7 +119,7 @@ const en = {
     pathInvite: 'I have an invite link',
     pathInviteHint: 'Someone invited you to their team.',
     newText:
-      'The setup guides you through creating the repository and a token on GitHub. Workaddict never creates repositories itself; your current workspace stays signed in.',
+      'The setup guides you through creating the repository and connecting it on GitHub. Workaddict never creates repositories itself; your current workspace stays signed in.',
     newStart: 'Start setup',
     inviteLabel: 'Invite link',
     invitePlaceholder: 'https://workaddict.me/#/join?repo=…',
@@ -134,13 +134,13 @@ const en = {
     remove: 'Remove',
     removeThis: 'Remove this workspace',
     removeConfirm:
-      'Remove the workspace {{repo}} from this device? Its token is deleted here when no other workspace uses it. Nothing changes on GitHub.',
+      'Remove the workspace {{repo}} from this device? Its sign-in is deleted here when no other workspace uses it. Nothing changes on GitHub.',
     switchFailed: 'This workspace could not be opened. Check your connection and try again.',
     openFailed: 'Could not be opened',
     timerRunning: 'Timer running',
     tokenRejected: 'Token rejected',
     tokenRejectedNotice:
-      'GitHub rejected the saved token. Replace it to continue with the affected workspaces.',
+      'GitHub rejected the saved token or sign-in. Renew it to continue with the affected workspaces.',
     exists: 'You already have a workspace for {{repo}}.',
     openExisting: 'Open it',
     replaceToken: 'Replace token for this workspace',
@@ -167,7 +167,7 @@ const en = {
       mismatch: 'The two passwords do not match.',
     },
     noRecovery:
-      'The password cannot be recovered. If you forget it, you sign in again with your tokens. Nothing on GitHub is lost.',
+      'The password cannot be recovered. If you forget it, you sign in again. Nothing on GitHub is lost.',
     working: 'Working…',
     unlock: 'Unlock',
     unlockTitle: 'Unlock your workspaces',
@@ -176,15 +176,15 @@ const en = {
     wrongPassword: 'Wrong password',
     forgot: 'Forgot password?',
     forgotText:
-      'The password cannot be recovered. You can reset the workspaces on this device and sign in with your tokens again. Nothing changes on GitHub.',
+      'The password cannot be recovered. You can reset the workspaces on this device and sign in again. Nothing changes on GitHub.',
     reset: 'Reset workspaces',
     resetConfirm:
-      'Delete all saved workspaces, tokens and cached data on this device? You have to enter your tokens again. Nothing changes on GitHub.',
+      'Delete all saved workspaces, sign-ins and cached data on this device? You have to sign in again. Nothing changes on GitHub.',
     forgetAll: 'Forget all workspaces on this device',
     forgetHint:
-      'Removes every saved workspace and token, the stored key and all cached data from this browser.',
+      'Removes every saved workspace and sign-in, the stored key and all cached data from this browser.',
     forgetConfirm:
-      'Forget all workspaces on this device? Every open tab is signed out and you have to enter your tokens again. Nothing changes on GitHub.',
+      'Forget all workspaces on this device? Every open tab is signed out and you have to sign in again. Nothing changes on GitHub.',
     setPassword: 'Lock with a password',
     setPasswordHint: 'For shared computers: the app then asks for the password on every visit.',
     setPasswordIntro:
@@ -203,7 +203,7 @@ const en = {
     export: 'Export workspaces',
     exportTitle: 'Export workspaces',
     exportWarning:
-      'The file contains your tokens, encrypted with the file password you choose here. Anyone with the file and the password gets your access. Without the password the file is useless, also to you.',
+      'The file contains your sign-ins and tokens, encrypted with the file password you choose here. Anyone with the file and the password gets your access. Without the password the file is useless, also to you.',
     filePassword: 'File password',
     import: 'Import workspaces',
     importTitle: 'Import workspaces',
@@ -255,18 +255,26 @@ const en = {
       importTitle: 'Switch from Clockify',
       importText: 'Bring your projects, tags and entries over with the built-in import.',
       importGuide: 'Read the import guide',
+      aiTitle: 'Let your AI log your time (beta)',
+      aiText:
+        'An AI agent in your browser, such as Claude Code with Claude in Chrome, can add entries and run your timer in the open app. Optional and off by default.',
     },
     stepsTitle: 'How it works',
     setup: 'Set up for free',
     step1Title: 'Create a private repository',
     step1Text: 'An empty private repository on GitHub holds your team’s data.',
     step1Link: 'Open the setup guide',
-    step2Title: 'Create a token',
-    step2Text: 'A fine-grained token that can access only that repository.',
+    step2Title: 'Install the Workaddict app',
+    step2Text: 'Once, on GitHub, only for that repository. Nobody in your team needs a token.',
     step2Link: 'Show me how',
-    step3Title: 'Sign in',
-    step3Text: 'Enter the repository and the token. The app sets everything up on first use.',
+    step3Title: 'Sign in with GitHub',
+    step3Text: 'Choose the repository from the list. The app sets everything up on first use.',
     step3Link: 'Go to sign-in',
+    // Steps 2 and 3 of builds without the GitHub App.
+    tokenStep2Title: 'Create a token',
+    tokenStep2Text: 'A fine-grained token that can access only that repository.',
+    tokenStep3Title: 'Sign in',
+    tokenStep3Text: 'Enter the repository and the token. The app sets everything up on first use.',
     inviteHint: 'Got an invite link from your team? Open it; it guides you through every step.',
   },
   onboarding: {
@@ -323,6 +331,9 @@ const en = {
       accept:
         'Accept the invitation to the GitHub organization {{org}} (email from GitHub, or here: {{link}}).',
       open: 'Then open this link and follow the steps: {{link}}',
+      openApp:
+        'Then open this link and sign in with your GitHub account (you don’t need a token): {{link}}',
+      ai: 'Optional: an AI assistant such as Claude Code can log your time for you. Turn it on under Settings → AI assistants (beta).',
       approval: 'When you have created your token, tell me so I can approve it.',
       acceptRepo:
         'Accept the invitation to the GitHub repository {{repo}} (email from GitHub, or here: {{link}}).',
@@ -567,6 +578,8 @@ const en = {
       addTitle: 'Add a member',
       addText: 'Invite them under People with the role Member, or use the GitHub CLI.',
       pendingText: 'If your organization requires token approval, approve new tokens here:',
+      pendingTextApp:
+        'Members who sign in with GitHub need no approval. Only if someone uses a token instead and your organization requires approval, approve it here:',
       personalText:
         'New members need an invitation to the repository {{repo}}, then the invite link. It guides them through the rest.',
       personalAddText: 'Add them under Collaborators in the repository settings.',
@@ -837,6 +850,8 @@ const en = {
       'Let your AI assistant work with Workaddict: create projects from a description, and log what you did with Claude Code as entries. The assistant runs the Workaddict MCP server on your computer with your own token; Workaddict has no server and sees no AI key.',
     betaNote:
       'Beta: the AI integration is new. Tools and the plugin may still change, and the activity heuristic only sees time in which Claude Code was working, so check suggested entries before you confirm them.',
+    notPublished:
+      'Not available yet: the workaddict-mcp package is not published on npm, so the commands below do not work for now. AI agents in the browser already work: Settings → AI assistants.',
     tokenTitle: '1. A token for the assistant',
     tokenText:
       'Create a separate fine-grained token for the assistant, so you can revoke it without signing out of the app. Like the app token, it needs only the data repository.',
@@ -1091,7 +1106,7 @@ const en = {
     backupHint:
       'Download a complete backup of all members’ entries, projects and tags as a JSON file.',
     downloadBackup: 'Download backup',
-    logoutHint: 'Removes your token and cached data from this browser.',
+    logoutHint: 'Removes your sign-in and cached data from this browser.',
     about: 'About',
     version: 'Version',
     madeBy: 'Made by',
@@ -1292,7 +1307,7 @@ const en = {
   },
   errors: {
     auth: 'Your session has expired. Please sign in again.',
-    forbidden: 'Your token is not allowed to do this. Check its permissions.',
+    forbidden: 'GitHub did not allow this. Check your access to the data repository.',
     notFound: 'The data could not be found.',
     rateLimit: 'GitHub rate limit reached. Try again after {{time}}.',
     offline: 'Could not save — you are offline.',

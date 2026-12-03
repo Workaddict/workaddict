@@ -50,8 +50,9 @@ private GitHub repository that you own. Entries are plain JSON, one file per per
     entries/<login>/<YYYY-MM>.json
     timers/<login>.json       running timer
 
-The browser talks to the GitHub REST API directly with a fine-grained token scoped to that one repo.
-There's no Workaddict account, no server of mine in the path, and no analytics.
+You sign in with GitHub, and the browser talks to the GitHub REST API directly; the app reaches only
+the repos you install it for. There's no Workaddict account and no analytics. The only server-side
+part is a tiny open-source worker that finishes the sign-in and stores nothing.
 
 Two things fell out of this design that I didn't expect to like as much as I do:
 
@@ -70,9 +71,8 @@ integrations, and no invoicing or approvals. It's built for small teams, and it 
 
 There's a demo on the start page that needs no sign-up and saves nothing —
 https://workaddict.me — and the source is AGPL-3.0 at
-https://github.com/Workaddict/workaddict. Happy to go into the storage layout or the token
-setup, which turned out to be the hardest part of the whole thing (see the other thread below if
-anyone hits GitHub's org token approval).
+https://github.com/Workaddict/workaddict. Happy to go into the storage layout or the
+sign-in, which turned out to be the hardest part of the whole thing.
 ```
 
 ### Prepared answers for likely questions
@@ -82,7 +82,7 @@ Have these ready; HN will ask all of them.
 - **"Why not just a spreadsheet?"** — A spreadsheet doesn't give you a running timer that syncs from
   laptop to phone, per-member write isolation, or roles. And the git history is per-change, not
   per-save.
-- **"API rate limits?"** — Fine-grained tokens get the authenticated REST limit. One person's day of
+- **"API rate limits?"** — Signed-in users get the authenticated REST limit. One person's day of
   tracking is a handful of writes; the Clockify import paces itself. It would be the wrong tool for
   hundreds of people.
 - **"What if two people edit at once?"** — They can't hit the same file: entries and timers are
@@ -131,10 +131,11 @@ mess, which is the part nobody writes about.
 6. **The hard part was permissions, not storage** — fine-grained tokens scoped to one repo; new
    GitHub organizations require an owner to **approve** fine-grained tokens by default, and the
    owner's own token is exempt, so the owner never sees the problem while every member gets an
-   unexplained 404. How the app now diagnoses that instead of dead-ending. (Good, specific, hard-won
+   unexplained 404. Why a GitHub App ("Sign in with GitHub") replaced tokens as the default, and how
+   the app diagnoses the rest instead of dead-ending. (Good, specific, hard-won
    detail — this is the section that earns the post.)
-7. **Security posture** — token in the browser only, scoped to one repo, no server to breach, strict
-   CSP, no analytics. And what that costs: no secrets can live in the app, so no integrations.
+7. **Security posture** — sign-in stored in the browser only, limited to the repos the app is
+   installed for, a login helper that stores nothing, strict CSP, no analytics. And what that costs: no secrets can live in the app, so no integrations.
 8. **Would I do it again?** — Yes for small teams and data you want to own; no for anything that
    needs queries, offline, or dozens of writers.
 9. **Links** — demo, repo, the Clockify import guide.
@@ -170,8 +171,8 @@ solidtime, Cattr) needed a server. For five people logging hours, running and up
 like the wrong amount of infrastructure, so I tried building one with no backend at all.
 
 Workaddict is a static site. Storage is a private GitHub repository you own: entries are JSON files,
-one per person per month, written straight from the browser through the GitHub API with a
-fine-grained token scoped to that one repo. Every change is a commit with a readable message, so the
+one per person per month, written straight from the browser through the GitHub API after
+you sign in with GitHub. Every change is a commit with a readable message, so the
 repo doubles as an audit log you can revert, and `git clone` is both your backup and your way out.
 
 It has a timer that syncs across devices, projects and tags, statistics for any date range, roles

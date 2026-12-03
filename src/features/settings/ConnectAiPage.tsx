@@ -42,6 +42,10 @@ export default function ConnectAiPage() {
         <div className="banner banner-info" role="note">
           {t('connectAi.betaNote')}
         </div>
+        {/* Remove once workaddict-mcp is published on npm. */}
+        <div className="banner banner-info" role="note">
+          {t('connectAi.notPublished')}
+        </div>
       </div>
 
       <section className="card help-section">

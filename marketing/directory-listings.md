@@ -48,7 +48,7 @@ Workaddict is a free, open-source time tracker for small teams. It runs as a sta
 ```
 Workaddict is a free, open-source time tracker for small teams, built as an alternative to Clockify for teams that outgrew its free plan.
 
-It is a static website: your browser talks to the GitHub API directly, with no Workaddict server, account, or analytics in between. Your team's time entries live as plain JSON files (one per person and month) in a private GitHub repository that you own. Every change is a git commit with a readable message, so the repo doubles as an audit log you can read, revert, or back up with normal git tools.
+It is a static website: your browser talks to the GitHub API directly, with no Workaddict account or analytics in between. Your team's time entries live as plain JSON files (one per person and month) in a private GitHub repository that you own. Every change is a git commit with a readable message, so the repo doubles as an audit log you can read, revert, or back up with normal git tools.
 
 Features: a live timer that syncs across devices, manual and overnight entries, projects and tags, inline editing, statistics with charts for any date range, worker/editor/team leader roles, a live "Team now" view, and exports to PDF, Excel, OpenDocument and CSV plus a full JSON backup. A built-in importer brings Clockify projects, tags and entries over in one step. English and German, light and dark, works on mobile.
 
@@ -67,6 +67,8 @@ There is no user limit and there are no paid plans. Each team member needs a Git
 - Live "Team now" view for editors and team leaders
 - Built-in Clockify import (projects, tags, entries, with user mapping and a preview)
 - Full change history: every edit is a git commit you can revert
+- Sign in with GitHub: no Workaddict account and no token to create
+- Optional (beta): an AI agent in your browser can add entries and run your timer
 - English and German, light and dark mode, works in mobile browsers
 - No user limit, no paid plans, no analytics or tracking
 ```
@@ -77,7 +79,7 @@ There is no user limit and there are no paid plans. Each team member needs a Git
 - No native desktop or mobile apps, and no offline tracking
 - No integrations with project tools, calendars or accounting software
 - No invoicing, time off, approvals, scheduling or GPS tracking
-- Every team member needs a GitHub account and a fine-grained token to sign in
+- Every team member needs a GitHub account
 - Built for small teams; no SSO
 ```
 

@@ -99,7 +99,7 @@ describe('Term', () => {
     fireEvent.pointerDown(term, { pointerType: 'touch' })
     fireEvent.click(term)
     const tip = screen.getByRole('tooltip')
-    expect(tip).toHaveTextContent(/saved on this device together with its token/)
+    expect(tip).toHaveTextContent(/saved on this device together with your sign-in/)
     expect(screen.getByRole('link', { name: /Learn more/ })).toHaveAttribute('href', '/help/workspaces')
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside' }), { pointerType: 'touch' })
     expect(screen.queryByRole('tooltip')).toBeNull()

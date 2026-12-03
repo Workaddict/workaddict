@@ -93,7 +93,7 @@ describe('start page', () => {
   it('explains order, owner and approval on the token help page', () => {
     renderAt('/help/token')
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Token & data repository' }),
+      screen.getByRole('heading', { level: 1, name: 'Sign-in & data repository' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { level: 2, name: 'How do I get a token?' }),

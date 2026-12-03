@@ -12,7 +12,7 @@ const help = {
   },
   topics: {
     tracking: 'Tracking time',
-    token: 'Token & data repository',
+    token: 'Sign-in & data repository',
     workspaces: 'Workspaces & password',
     roles: 'Roles',
     'work-groups': 'Projects & tags',
@@ -56,12 +56,12 @@ const help = {
       token: {
         term: 'Token',
         short:
-          'A key you create on GitHub that lets the app read and write the data repository in your name.',
+          'A key you create on GitHub for the data repository. Only needed if you don’t use “Sign in with GitHub”, and for the AI assistant server.',
       },
       workspace: {
         term: 'Workspace',
         short:
-          'A data repository saved on this device together with its token, so you can switch with one click.',
+          'A data repository saved on this device together with your sign-in, so you can switch with one click.',
       },
       password: {
         term: 'Password',

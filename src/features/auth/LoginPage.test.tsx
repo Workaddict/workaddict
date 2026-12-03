@@ -7,6 +7,7 @@ import { AuthContext, type AuthState } from './AuthContext'
 import { LoginPage } from './LoginPage'
 import { SignInPage } from './SignInPage'
 import { fakeAuth } from '../../test/fakeAuth'
+import { enableGitHubApp } from '../../test/githubApp'
 
 function renderAt(path = '/', state: AuthState = { status: 'loggedOut' }) {
   const login = vi.fn(async () => {})
@@ -75,11 +76,20 @@ describe('landing page', () => {
   it('lists the benefit highlights and setup steps', () => {
     renderLanding()
     const highlights = screen.getByRole('region', { name: 'Everything a small team needs' })
-    expect(within(highlights).getAllByRole('listitem')).toHaveLength(6)
+    expect(within(highlights).getAllByRole('listitem')).toHaveLength(7)
     expect(within(highlights).getByText('Switch from Clockify')).toBeInTheDocument()
     expect(within(highlights).getByText(/PDF, Excel, OpenDocument or CSV/)).toBeInTheDocument()
     const steps = screen.getByRole('region', { name: 'How it works' })
     expect(within(steps).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(steps).getByText('Create a token')).toBeInTheDocument()
+  })
+
+  it('explains the GitHub sign-in in the steps when the build has the GitHub App', () => {
+    enableGitHubApp()
+    renderLanding()
+    const steps = screen.getByRole('region', { name: 'How it works' })
+    expect(within(steps).getByText('Install the Workaddict app')).toBeInTheDocument()
+    expect(within(steps).queryByText('Create a token')).toBeNull()
   })
 
   it('links the token help page from the steps', () => {

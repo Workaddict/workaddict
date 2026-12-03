@@ -12,7 +12,7 @@ const help: Resources['help'] = {
   },
   topics: {
     tracking: 'Zeit erfassen',
-    token: 'Token & Daten-Repository',
+    token: 'Anmeldung & Daten-Repository',
     workspaces: 'Arbeitsbereiche & Passwort',
     roles: 'Rollen',
     'work-groups': 'Projekte & Labels',
@@ -56,12 +56,12 @@ const help: Resources['help'] = {
       token: {
         term: 'Token',
         short:
-          'Ein Schlüssel, den du auf GitHub erstellst und mit dem die App das Daten-Repository in deinem Namen liest und schreibt.',
+          'Ein Schlüssel für das Daten-Repository, den du auf GitHub erstellst. Nur nötig, wenn du dich nicht mit GitHub anmeldest, und für den Server für KI-Assistenten.',
       },
       workspace: {
         term: 'Arbeitsbereich',
         short:
-          'Ein Daten-Repository, das mit seinem Token auf diesem Gerät gespeichert ist, damit du mit einem Klick wechseln kannst.',
+          'Ein Daten-Repository, das mit deiner Anmeldung auf diesem Gerät gespeichert ist, damit du mit einem Klick wechseln kannst.',
       },
       password: {
         term: 'Passwort',

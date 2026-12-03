@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, it } from 'vitest'
 import '../../i18n'
 import { createMemoryAdapter, MemoryFileStore } from '../../storage'
+import { enableGitHubApp } from '../../test/githubApp'
 import { renderWithSession } from '../../test/renderWithSession'
 import type { Session } from '../auth/session'
 import { TeamHelper } from './TeamHelper'
@@ -66,6 +67,20 @@ describe('TeamHelper', () => {
       'https://github.com/alice/time-data/settings/access',
     )
     expect(screen.queryByRole('link', { name: /Open pending requests/ })).toBeNull()
+  })
+
+  it('invites members of a personal repo without a token when they can sign in with GitHub', async () => {
+    enableGitHubApp()
+    await renderWithSession(<TeamHelper />, adapterFor(alice), client(), {
+      ...orgSession,
+      repo: 'alice/time-data',
+      ownerType: 'User',
+    })
+    const message = (await screen.findByRole('textbox', {
+      name: 'Copy message',
+    })) as HTMLTextAreaElement
+    expect(message.value).toMatch(/sign in with your GitHub account/)
+    expect(message.value).not.toMatch(/classic/)
   })
 
   it('is hidden for old sessions without an owner type', async () => {

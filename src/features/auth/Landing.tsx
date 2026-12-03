@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { REPO_URL } from '../../app/about'
+import { githubAppEnabled } from '../../config/github'
 import { Icon, type IconName } from '../../components/Icon'
 import { seoPageUrl } from '../../app/seoPages'
 import { useI18n } from '../../i18n'
@@ -12,6 +13,7 @@ const HIGHLIGHTS: { key: string; icon: IconName }[] = [
   { key: 'timer', icon: 'clock' },
   { key: 'reports', icon: 'chart' },
   { key: 'import', icon: 'import' },
+  { key: 'ai', icon: 'sparkle' },
 ]
 
 /** Headline, key facts, the start page's buttons (`actions`) and the way to sign in (`signIn`). */
@@ -53,7 +55,7 @@ export function Highlights() {
       <h2 id="landing-highlights">{t('landing.highlightsTitle')}</h2>
       <ul className="highlights">
         {HIGHLIGHTS.map((h) => (
-          <li key={h.key} className="card highlight">
+          <li key={h.key} className={`card highlight${h.key === 'ai' ? ' highlight-wide' : ''}`}>
             <span className="highlight-icon">
               <Icon name={h.icon} size={20} />
             </span>
@@ -73,6 +75,7 @@ export function Highlights() {
 
 export function HowItWorks() {
   const { t } = useI18n()
+  const step = (n: number) => (n > 1 && !githubAppEnabled() ? `tokenStep${n}` : `step${n}`)
   return (
     <section className="landing-section" aria-labelledby="landing-steps">
       <h2 id="landing-steps">{t('landing.stepsTitle')}</h2>
@@ -83,8 +86,8 @@ export function HowItWorks() {
               {n}
             </span>
             <div className="stack" style={{ gap: 4 }}>
-              <h3>{t(`landing.step${n}Title`)}</h3>
-              <p className="muted">{t(`landing.step${n}Text`)}</p>
+              <h3>{t(`landing.${step(n)}Title`)}</h3>
+              <p className="muted">{t(`landing.${step(n)}Text`)}</p>
               {n === 1 && (
                 <Link to="/setup" className="step-link">
                   {t('landing.step1Link')}

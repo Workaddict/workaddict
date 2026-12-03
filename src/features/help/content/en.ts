@@ -95,13 +95,13 @@ const en: HelpContent = {
   },
   workspaces: {
     summary:
-      'A workspace is a data repository saved on this device with its token. Several workspaces let you switch between teams with one click.',
+      'A workspace is a data repository saved on this device with your sign-in. Several workspaces let you switch between teams with one click.',
     sections: [
       {
         heading: 'Saving a workspace',
         blocks: [
-          'Sign in on the sign-in page (“Sign in” at the top of the start page). With “Stay signed in on this device”, the token is saved encrypted in this browser and the app opens your workspace next time without asking.',
-          'Without it, you are signed in for this tab only and enter the token again next time.',
+          'Sign in on the sign-in page (“Sign in” at the top of the start page). With “Stay signed in on this device”, your sign-in is saved encrypted in this browser and the app opens your workspace next time without asking.',
+          'Without it, you are signed in for this tab only and sign in again next time.',
           {
             note: 'Anyone who uses the same browser profile can open your saved workspaces. On a shared computer, uncheck “Stay signed in” or set a password.',
           },
@@ -112,7 +112,7 @@ const en: HelpContent = {
         blocks: [
           'Settings → Workspaces → “Lock with a password” makes the app ask for a password on every visit. It is meant for computers that other people use too.',
           {
-            note: 'The password cannot be recovered. If you forget it, reset the workspaces on this device and enter your tokens again. Nothing on GitHub changes.',
+            note: 'The password cannot be recovered. If you forget it, reset the workspaces on this device and sign in again. Nothing on GitHub changes.',
           },
           'You can change or remove the password in the same place. “Lock” in the avatar menu (only with a password) closes the workspaces in all open tabs.',
         ],
@@ -291,6 +291,9 @@ const en: HelpContent = {
       {
         heading: 'How it works',
         blocks: [
+          {
+            note: 'Not available yet: the workaddict-mcp package is not published on npm. AI agents in the browser already work.',
+          },
           'The assistant runs the Workaddict MCP server on your computer with a token of your own. Workaddict has no server and sees no AI key.',
           'Suggested entries are saved only after you confirm them.',
         ],
@@ -310,7 +313,7 @@ const en: HelpContent = {
         ],
       },
     ],
-    related: ['token', 'tracking'],
+    related: ['browser-ai', 'token', 'tracking'],
     keywords: ['ai', 'claude', 'mcp', 'assistant', 'cursor', 'plugin', 'log today', 'automation'],
   },
   'browser-ai': {

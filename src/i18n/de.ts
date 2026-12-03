@@ -57,7 +57,7 @@ const de: Resources = {
     submit: 'Anmelden',
     checking: 'Wird geprüft…',
     sessionExpired:
-      'Deine Sitzung ist abgelaufen oder das Token wurde widerrufen. Bitte melde dich erneut an.',
+      'Deine Sitzung ist abgelaufen oder wurde auf GitHub widerrufen. Bitte melde dich erneut an.',
     setupPrompt: 'Noch kein Daten-Repository?',
     setupLink: 'Einrichtung starten',
     errors: {
@@ -124,7 +124,7 @@ const de: Resources = {
     pathInvite: 'Ich habe einen Einladungslink',
     pathInviteHint: 'Jemand hat dich in sein Team eingeladen.',
     newText:
-      'Die Einrichtung führt dich durch das Anlegen von Repository und Token auf GitHub. Workaddict legt selbst keine Repositories an; dein aktueller Arbeitsbereich bleibt angemeldet.',
+      'Die Einrichtung führt dich durch das Anlegen des Repositorys und das Verbinden auf GitHub. Workaddict legt selbst keine Repositories an; dein aktueller Arbeitsbereich bleibt angemeldet.',
     newStart: 'Einrichtung starten',
     inviteLabel: 'Einladungslink',
     invitePlaceholder: 'https://workaddict.me/#/join?repo=…',
@@ -139,14 +139,14 @@ const de: Resources = {
     remove: 'Entfernen',
     removeThis: 'Diesen Arbeitsbereich entfernen',
     removeConfirm:
-      'Arbeitsbereich {{repo}} von diesem Gerät entfernen? Sein Token wird hier gelöscht, wenn kein anderer Arbeitsbereich es nutzt. Auf GitHub ändert sich nichts.',
+      'Arbeitsbereich {{repo}} von diesem Gerät entfernen? Die Anmeldung dafür wird hier gelöscht, wenn kein anderer Arbeitsbereich sie nutzt. Auf GitHub ändert sich nichts.',
     switchFailed:
       'Dieser Arbeitsbereich konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.',
     openFailed: 'Konnte nicht geöffnet werden',
     timerRunning: 'Timer läuft',
     tokenRejected: 'Token abgelehnt',
     tokenRejectedNotice:
-      'GitHub hat das gespeicherte Token abgelehnt. Ersetze es, um mit den betroffenen Arbeitsbereichen weiterzuarbeiten.',
+      'GitHub hat das gespeicherte Token oder die Anmeldung abgelehnt. Erneuere sie, um mit den betroffenen Arbeitsbereichen weiterzuarbeiten.',
     exists: 'Für {{repo}} gibt es schon einen Arbeitsbereich.',
     openExisting: 'Öffnen',
     replaceToken: 'Token für diesen Arbeitsbereich ersetzen',
@@ -174,7 +174,7 @@ const de: Resources = {
       mismatch: 'Die beiden Passwörter stimmen nicht überein.',
     },
     noRecovery:
-      'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, meldest du dich mit deinen Tokens neu an. Auf GitHub geht nichts verloren.',
+      'Das Passwort lässt sich nicht wiederherstellen. Wenn du es vergisst, meldest du dich neu an. Auf GitHub geht nichts verloren.',
     working: 'Einen Moment…',
     unlock: 'Entsperren',
     unlockTitle: 'Arbeitsbereiche entsperren',
@@ -183,15 +183,15 @@ const de: Resources = {
     wrongPassword: 'Falsches Passwort',
     forgot: 'Passwort vergessen?',
     forgotText:
-      'Das Passwort lässt sich nicht wiederherstellen. Du kannst die Arbeitsbereiche auf diesem Gerät zurücksetzen und dich mit deinen Tokens neu anmelden. Auf GitHub ändert sich nichts.',
+      'Das Passwort lässt sich nicht wiederherstellen. Du kannst die Arbeitsbereiche auf diesem Gerät zurücksetzen und dich neu anmelden. Auf GitHub ändert sich nichts.',
     reset: 'Arbeitsbereiche zurücksetzen',
     resetConfirm:
-      'Alle gespeicherten Arbeitsbereiche, Tokens und zwischengespeicherten Daten auf diesem Gerät löschen? Du musst deine Tokens neu eingeben. Auf GitHub ändert sich nichts.',
+      'Alle gespeicherten Arbeitsbereiche, Anmeldungen und zwischengespeicherten Daten auf diesem Gerät löschen? Du musst dich neu anmelden. Auf GitHub ändert sich nichts.',
     forgetAll: 'Alle Arbeitsbereiche auf diesem Gerät vergessen',
     forgetHint:
-      'Entfernt alle gespeicherten Arbeitsbereiche und Tokens, den gespeicherten Schlüssel und alle zwischengespeicherten Daten aus diesem Browser.',
+      'Entfernt alle gespeicherten Arbeitsbereiche und Anmeldungen, den gespeicherten Schlüssel und alle zwischengespeicherten Daten aus diesem Browser.',
     forgetConfirm:
-      'Alle Arbeitsbereiche auf diesem Gerät vergessen? Alle offenen Tabs werden abgemeldet und du musst deine Tokens neu eingeben. Auf GitHub ändert sich nichts.',
+      'Alle Arbeitsbereiche auf diesem Gerät vergessen? Alle offenen Tabs werden abgemeldet und du musst dich neu anmelden. Auf GitHub ändert sich nichts.',
     setPassword: 'Mit Passwort sperren',
     setPasswordHint:
       'Für gemeinsam genutzte Computer: Die App fragt dann bei jedem Besuch nach dem Passwort.',
@@ -212,7 +212,7 @@ const de: Resources = {
     export: 'Arbeitsbereiche exportieren',
     exportTitle: 'Arbeitsbereiche exportieren',
     exportWarning:
-      'Die Datei enthält deine Tokens, verschlüsselt mit dem Datei-Passwort, das du hier wählst. Wer Datei und Passwort hat, bekommt deinen Zugriff. Ohne Passwort ist die Datei nutzlos, auch für dich.',
+      'Die Datei enthält deine Anmeldungen und Tokens, verschlüsselt mit dem Datei-Passwort, das du hier wählst. Wer Datei und Passwort hat, bekommt deinen Zugriff. Ohne Passwort ist die Datei nutzlos, auch für dich.',
     filePassword: 'Datei-Passwort',
     import: 'Arbeitsbereiche importieren',
     importTitle: 'Arbeitsbereiche importieren',
@@ -270,18 +270,26 @@ const de: Resources = {
       importText:
         'Übernimm Projekte, Einträge und Tags mit dem eingebauten Import. Aus Clockify-Tags werden Labels.',
       importGuide: 'Zur Import-Anleitung',
+      aiTitle: 'Lass deine KI die Zeit eintragen (Beta)',
+      aiText:
+        'Ein KI-Agent in deinem Browser, zum Beispiel Claude Code mit Claude in Chrome, kann in der offenen App Einträge anlegen und deinen Timer bedienen. Freiwillig und standardmäßig aus.',
     },
     stepsTitle: 'So funktioniert’s',
     setup: 'Kostenlos einrichten',
     step1Title: 'Privates Repository anlegen',
     step1Text: 'Ein leeres privates Repository auf GitHub speichert die Daten deines Teams.',
     step1Link: 'Einrichtungs-Anleitung öffnen',
-    step2Title: 'Token erstellen',
-    step2Text: 'Ein Fine-grained Token, das nur auf dieses Repository zugreifen kann.',
+    step2Title: 'Workaddict-App installieren',
+    step2Text:
+      'Einmal auf GitHub, nur für dieses Repository. Niemand in deinem Team braucht ein Token.',
     step2Link: 'Zeig mir, wie',
-    step3Title: 'Anmelden',
-    step3Text: 'Repository und Token eingeben. Die App richtet beim ersten Mal alles ein.',
+    step3Title: 'Mit GitHub anmelden',
+    step3Text: 'Repository aus der Liste wählen. Die App richtet beim ersten Mal alles ein.',
     step3Link: 'Zum Anmelden',
+    tokenStep2Title: 'Token erstellen',
+    tokenStep2Text: 'Ein Fine-grained Token, das nur auf dieses Repository zugreifen kann.',
+    tokenStep3Title: 'Anmelden',
+    tokenStep3Text: 'Repository und Token eingeben. Die App richtet beim ersten Mal alles ein.',
     inviteHint:
       'Hast du einen Einladungslink von deinem Team? Öffne ihn, er führt dich durch alle Schritte.',
   },
@@ -342,6 +350,9 @@ const de: Resources = {
       accept:
         'Nimm die Einladung in die GitHub-Organisation {{org}} an (E-Mail von GitHub oder hier: {{link}}).',
       open: 'Öffne dann diesen Link und folge den Schritten: {{link}}',
+      openApp:
+        'Öffne dann diesen Link und melde dich mit deinem GitHub-Konto an (du brauchst kein Token): {{link}}',
+      ai: 'Freiwillig: Ein KI-Assistent wie Claude Code kann deine Zeiten für dich eintragen. Einschalten unter Einstellungen → KI-Assistenten (Beta).',
       approval: 'Sag mir Bescheid, wenn du dein Token erstellt hast, damit ich es freigeben kann.',
       acceptRepo:
         'Nimm die Einladung zum GitHub-Repository {{repo}} an (E-Mail von GitHub oder hier: {{link}}).',
@@ -366,7 +377,7 @@ const de: Resources = {
       modePersonalTeam: 'Ein Team in meinem Konto',
       modeSoloHintApp: 'Ein privates Repository in deinem eigenen Konto. Zwei Schritte.',
       modeTeamHintApp:
-        'Alle treten einer kostenlosen GitHub-Organisation bei. Niemand erstellt einen Token. Sechs Schritte.',
+        'Alle treten einer kostenlosen GitHub-Organisation bei. Niemand erstellt ein Token. Sechs Schritte.',
       modePersonalTeamHintApp:
         'Das Repository bleibt in deinem persönlichen Konto; Mitglieder werden als Collaborators hinzugefügt. Vier Schritte.',
       modePersonalTeamHint:
@@ -391,7 +402,7 @@ const de: Resources = {
       comparePersonalCon1App:
         'Du fügst jedes Mitglied selbst als Collaborator zum Repository hinzu.',
       compareNoToken:
-        'Auf beiden Wegen erstellt niemand einen Token: Alle melden sich mit GitHub an, und die App erreicht nur das Daten-Repository.',
+        'Auf beiden Wegen erstellt niemand ein Token: Alle melden sich mit GitHub an, und die App erreicht nur das Daten-Repository.',
       compareBoth:
         'In beiden Fällen bleiben deine Code-Repositories, wo sie sind. Die Zeitdaten kannst du später in eine Organisation verschieben.',
       pros: 'Vorteile',
@@ -529,7 +540,7 @@ const de: Resources = {
       shareText:
         'Schick diese Nachricht an deine Mitglieder. Der Link führt sie in der richtigen Reihenfolge durch alles. Du findest ihn später auch unter Einstellungen.',
       shareTextApp:
-        'Schick diese Nachricht an deine Mitglieder. Sie nehmen die Einladung an und melden sich dann mit GitHub an. Niemand braucht einen Token. Den Link findest du später auch in den Einstellungen.',
+        'Schick diese Nachricht an deine Mitglieder. Sie nehmen die Einladung an und melden sich dann mit GitHub an. Niemand braucht ein Token. Den Link findest du später auch in den Einstellungen.',
       shareLinkLabel: 'Einladungslink',
       personalShareText:
         'Schick diese Nachricht an deine Mitglieder. Das Repository liegt in deinem persönlichen Konto, daher brauchen sie ein klassisches Token; der Link führt sie durch.',
@@ -597,6 +608,8 @@ const de: Resources = {
         'Lade die Person unter People mit der Rolle Member ein oder verwende die GitHub CLI.',
       pendingText:
         'Verlangt deine Organisation eine Token-Freigabe, gibst du neue Tokens hier frei:',
+      pendingTextApp:
+        'Wer sich mit GitHub anmeldet, braucht keine Freigabe. Nur wenn jemand stattdessen ein Token nutzt und deine Organisation eine Freigabe verlangt, gibst du es hier frei:',
       personalText:
         'Neue Mitglieder brauchen eine Einladung zum Repository {{repo}} und danach den Einladungslink. Er führt sie durch den Rest.',
       personalAddText: 'Füge sie in den Repository-Settings unter Collaborators hinzu.',
@@ -871,6 +884,8 @@ const de: Resources = {
       'Lass deinen KI-Assistenten mit Workaddict arbeiten: Projekte aus einer Beschreibung anlegen und das, was du mit Claude Code gemacht hast, als Einträge buchen. Der Assistent startet den Workaddict-MCP-Server auf deinem Rechner mit deinem eigenen Token; Workaddict hat keinen Server und sieht keinen KI-Schlüssel.',
     betaNote:
       'Beta: Die KI-Anbindung ist neu. Tools und Plugin können sich noch ändern, und die Aktivitätserkennung sieht nur die Zeit, in der Claude Code gearbeitet hat. Prüfe vorgeschlagene Einträge, bevor du sie bestätigst.',
+    notPublished:
+      'Noch nicht verfügbar: Das Paket workaddict-mcp ist noch nicht auf npm veröffentlicht, die Befehle unten funktionieren also vorerst nicht. KI-Agenten im Browser gehen schon: Einstellungen → KI-Assistenten.',
     tokenTitle: '1. Ein Token für den Assistenten',
     tokenText:
       'Erstelle für den Assistenten ein eigenes Fine-grained-Token, damit du es widerrufen kannst, ohne dich aus der App abzumelden. Wie das App-Token braucht es nur das Daten-Repository.',
@@ -1131,7 +1146,7 @@ const de: Resources = {
     backupHint:
       'Lade eine vollständige Sicherung aller Einträge aller Mitglieder, Projekte und Labels als JSON-Datei herunter.',
     downloadBackup: 'Sicherung herunterladen',
-    logoutHint: 'Entfernt dein Token und zwischengespeicherte Daten aus diesem Browser.',
+    logoutHint: 'Entfernt deine Anmeldung und zwischengespeicherte Daten aus diesem Browser.',
     about: 'Über',
     version: 'Version',
     madeBy: 'Erstellt von',
@@ -1336,7 +1351,7 @@ const de: Resources = {
   },
   errors: {
     auth: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
-    forbidden: 'Dein Token darf das nicht. Prüfe seine Berechtigungen.',
+    forbidden: 'GitHub hat das nicht erlaubt. Prüfe deinen Zugriff auf das Daten-Repository.',
     notFound: 'Die Daten wurden nicht gefunden.',
     rateLimit: 'GitHub-Anfragelimit erreicht. Versuche es nach {{time}} erneut.',
     offline: 'Speichern nicht möglich: Du bist offline.',

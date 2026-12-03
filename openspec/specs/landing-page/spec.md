@@ -41,18 +41,18 @@ The logged-out start page SHALL show a short intro with a headline saying that W
 - **THEN** the start page shows the intro at the top, because sign-in diagnoses are shown on the fix page and the sign-in card lives at `#/login`
 
 ### Requirement: Benefit highlights
-Below the intro, the start page SHALL show six short benefit highlights, each with an icon, a title, and one sentence: no cost and no server, data in the user's own private repository with full history, team roles and the live team view, a timer that syncs across devices, statistics and exports (PDF, Excel, OpenDocument, CSV), and the Clockify import. The Clockify import highlight SHALL link to the Clockify import guide in the current UI language (`./import-from-clockify/` for English, `./de/import-from-clockify/` for German), opening in the same tab.
+Below the intro, the start page SHALL show seven short benefit highlights, each with an icon, a title, and one sentence: no cost and no server, data in the user's own private repository with full history, team roles and the live team view, a timer that syncs across devices, statistics and exports (PDF, Excel, OpenDocument, CSV), the Clockify import, and the optional AI agents in the browser (beta). The Clockify import highlight SHALL link to the Clockify import guide in the current UI language (`./import-from-clockify/` for English, `./de/import-from-clockify/` for German), opening in the same tab.
 
 #### Scenario: Highlights visible
 - **WHEN** a visitor scrolls below the intro
-- **THEN** the page shows the six benefit highlights, including the Clockify import and the exports
+- **THEN** the page shows the seven benefit highlights, including the Clockify import and the exports
 
 #### Scenario: Import guide link
 - **WHEN** a visitor with German selected clicks the guide link in the Clockify import highlight
 - **THEN** the German import guide `de/import-from-clockify/` opens in the same tab
 
 ### Requirement: How it works steps
-Below the highlights, the start page SHALL explain the setup in three numbered steps: create a private GitHub repository, create a fine-grained token for it, and sign in so the app sets up the repository. Step 1 SHALL offer a link that opens the setup wizard, step 2 SHALL offer a link that opens the token help page at `#/token-help` in a new tab, and step 3 SHALL offer a "Go to sign-in" link that opens the sign-in page at `#/login`. All three step links SHALL look alike. Below the steps, a separate note SHALL tell members who received an invite link to open that link.
+Below the highlights, the start page SHALL explain the setup in three numbered steps: create a private GitHub repository, install the Workaddict app for it, and sign in with GitHub so the app sets up the repository. Builds without the GitHub App SHALL instead describe creating a fine-grained token and signing in with it. Step 1 SHALL offer a link that opens the setup wizard, step 2 SHALL offer a link that opens the token help page at `#/token-help` in a new tab, and step 3 SHALL offer a "Go to sign-in" link that opens the sign-in page at `#/login`. All three step links SHALL look alike. Below the steps, a separate note SHALL tell members who received an invite link to open that link.
 
 #### Scenario: Open token help from steps
 - **WHEN** the visitor clicks the token help link in the "How it works" steps

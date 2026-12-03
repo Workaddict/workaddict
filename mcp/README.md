@@ -1,6 +1,6 @@
 # workaddict-mcp
 
-> **Beta.** Tools and behavior may still change before 1.0.0.
+> **Beta, not published on npm yet.** The `npx workaddict-mcp` commands below work once it is. Tools and behavior may still change before 1.0.0.
 
 MCP server for [Workaddict](https://github.com/Workaddict/workaddict), the time tracker that keeps its data as JSON in your own private GitHub repository. It lets your AI assistant (Claude Code, Claude Desktop, Cursor or any other MCP client) read your projects and entries, set up projects, and log time, with your own token and your Workaddict role.
 

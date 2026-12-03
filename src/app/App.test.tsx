@@ -26,7 +26,7 @@ describe('help routes', () => {
     renderSignedOut('#/token-help')
     await waitFor(() => expect(window.location.hash).toBe('#/help/token'))
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Token & data repository' }),
+      await screen.findByRole('heading', { level: 1, name: 'Sign-in & data repository' }),
     ).toBeInTheDocument()
   })
 
