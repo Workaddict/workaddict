@@ -929,7 +929,7 @@ const en = {
     me: 'Me',
     everyone: 'Everyone',
     memberFilter: 'Show one member',
-    chooseMember: 'One member…',
+    chooseMember: 'Member',
     memberEmpty: 'No entries from {{login}} in this period',
     loadOlder: 'Load older entries',
     loadingOlder: 'Loading older entries…',

@@ -34,6 +34,7 @@ export function Popover({
   hasPopup = 'listbox',
   restoreFocus,
   popClassName,
+  align = 'start',
   initiallyOpen = false,
   children,
 }: {
@@ -51,6 +52,8 @@ export function Popover({
   /** Move focus back to the toggle button when the popover closes and focus would otherwise be lost. */
   restoreFocus?: boolean
   popClassName?: string
+  /** Which edge of the toggle button the popover lines up with. */
+  align?: 'start' | 'end'
   /** Open on mount, e.g. to keep a choice going when the surrounding form is rebuilt. */
   initiallyOpen?: boolean
   children: (close: () => void) => ReactNode
@@ -86,7 +89,8 @@ export function Popover({
       if (!btn || !pop) return
       const r = btn.getBoundingClientRect()
       const margin = 16
-      const left = Math.max(margin, Math.min(r.left, window.innerWidth - pop.offsetWidth - margin))
+      const wanted = align === 'end' ? r.right - pop.offsetWidth : r.left
+      const left = Math.max(margin, Math.min(wanted, window.innerWidth - pop.offsetWidth - margin))
       const spaceBelow = window.innerHeight - r.bottom
       const above = spaceBelow < pop.offsetHeight + GAP + margin && r.top > spaceBelow
       pop.style.left = `${left}px`
@@ -100,7 +104,7 @@ export function Popover({
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open])
+  }, [open, align])
 
   return (
     <div className="picker" ref={ref}>

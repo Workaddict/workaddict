@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n'
 import { useSessionData } from '../auth/AuthContext'
 import { useAccess, useEntries, useMembers } from '../data/hooks'
 import { EntryList } from './EntryList'
+import { MemberFilter } from './MemberFilter'
 import { TeamNow } from './TeamNow'
 import { TimerBar } from './TimerBar'
 import { usePref } from '../../prefs'
@@ -84,7 +85,7 @@ export function TrackerPage() {
     setExhausted(false)
   }
   const pickMember = (login: string) => {
-    setMember(login === '' ? null : login)
+    setMember(login)
     setExhausted(false)
   }
 
@@ -114,7 +115,7 @@ export function TrackerPage() {
 
       <div className="page-head">
         <h1>{t('nav.tracker')}</h1>
-        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }} data-tour="filter">
+        <div data-tour="filter">
           <div className="segmented" role="group">
             <button
               aria-pressed={shownMember === null && who === 'me'}
@@ -128,22 +129,10 @@ export function TrackerPage() {
             >
               {t('entries.everyone')}
             </button>
+            {canFilterMember && (
+              <MemberFilter logins={memberLogins} value={shownMember} onChange={pickMember} />
+            )}
           </div>
-          {canFilterMember && (
-            <select
-              className="select"
-              aria-label={t('entries.memberFilter')}
-              value={shownMember ?? ''}
-              onChange={(e) => pickMember(e.target.value)}
-            >
-              <option value="">{t('entries.chooseMember')}</option>
-              {memberLogins.map((login) => (
-                <option key={login} value={login}>
-                  {login}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
       </div>
 

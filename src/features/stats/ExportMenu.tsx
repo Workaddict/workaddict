@@ -1,23 +1,8 @@
-import type { KeyboardEvent } from 'react'
 import { Icon } from '../../components/Icon'
+import { moveFocus } from '../../components/moveFocus'
 import { Popover } from '../../components/Popover'
 import { useI18n } from '../../i18n'
 import { EXPORT_GROUPS, type ExportFormat } from '../export/formats'
-
-/** Arrow keys, Home and End move between the menu items. */
-function moveFocus(e: KeyboardEvent<HTMLDivElement>) {
-  const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
-  const i = items.indexOf(document.activeElement as HTMLButtonElement)
-  const next = {
-    ArrowDown: (i + 1) % items.length,
-    ArrowUp: (i - 1 + items.length) % items.length,
-    Home: 0,
-    End: items.length - 1,
-  }[e.key]
-  if (next === undefined) return
-  e.preventDefault()
-  items[next]?.focus()
-}
 
 export function ExportMenu({
   exporting,

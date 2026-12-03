@@ -966,7 +966,7 @@ const de: Resources = {
     me: 'Ich',
     everyone: 'Alle',
     memberFilter: 'Ein Mitglied anzeigen',
-    chooseMember: 'Ein Mitglied…',
+    chooseMember: 'Mitglied',
     memberEmpty: 'Keine Einträge von {{login}} in diesem Zeitraum',
     loadOlder: 'Ältere Einträge laden',
     loadingOlder: 'Ältere Einträge werden geladen…',
